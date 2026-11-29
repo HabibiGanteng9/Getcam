@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
@@ -6,6 +6,7 @@ class AppTheme {
   static const Color navyLight = Color(0xFF1E293B);
   static const Color blue = Color(0xFF3B82F6);
   static const Color blueLight = Color(0xFF60A5FA);
+  static const Color accent = Color(0xFF0EA5E9);
   static const Color white = Colors.white;
   static const Color greyLight = Color(0xFFF1F5F9);
   static const Color grey = Color(0xFF94A3B8);
