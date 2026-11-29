@@ -20,9 +20,11 @@ void main() {
       ),
     );
 
-    expect(find.text('GetCam'), findsOneWidget);
-    expect(find.text('Welcome Back'), findsOneWidget);
-    expect(find.text('Masuk'), findsOneWidget);
-    expect(find.byIcon(Icons.camera_alt_rounded), findsOneWidget);
+    expect(find.text('getcam'), findsOneWidget);
+    expect(find.text('Login to your Account'), findsOneWidget);
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('- Or sign in with -'), findsOneWidget);
+    expect(find.text("Don't have an account? "), findsOneWidget);
+    expect(find.text('Sign up'), findsOneWidget);
   });
 }
