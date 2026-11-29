@@ -61,22 +61,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
         _isLoading = false;
       });
 
-      // Register returns 201 with message only, no token.
-      // Auto-login after successful registration so user goes straight to Home.
+      // Register returns 201 with message only, no token/user.
       if (response.isSuccess) {
+        // Try auto-login with the newly registered credentials
         await _autoLoginAfterRegister();
       } else {
+        // Registration failed - show the error message from backend
         setState(() {
-          _isLoading = false;
           _errorMessage = response.message;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi.';
       });
+      // Print error for debugging
+      debugPrint('Register error: $e');
     }
   }
 
@@ -99,7 +101,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     if (loginResponse.token != null && loginResponse.user != null) {
       _navigateToHome(loginResponse.user!);
     } else {
-      // If auto-login fails, show success and let user login manually
+      // Auto-login failed - this could mean the user wasn't properly created
+      // or there's an issue with the credentials. Show success dialog and
+      // let the user login manually.
       _showRegisterSuccessDialog();
     }
   }

@@ -99,23 +99,28 @@ class _HomeScreenState extends State<HomeScreen> {
 
   // ==================== HOME TAB ====================
   Widget _buildHomeTab() {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _buildHeader(),
-          const SizedBox(height: 20),
-          _buildSearchBar(),
-          const SizedBox(height: 20),
-          _buildPromoBanner(),
-          const SizedBox(height: 24),
-          if (_selectedBranchId == null) _buildEmptyBranchState() else ...[
-            _buildCategorySection(),
+    return RefreshIndicator(
+      color: const Color(0xFF3B82F6),
+      onRefresh: _loadSavedBranch,
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            _buildHeader(),
+            const SizedBox(height: 20),
+            _buildSearchBar(),
+            const SizedBox(height: 20),
+            _buildPromoBanner(),
             const SizedBox(height: 24),
-            _buildRecommendationSection(),
+            if (_selectedBranchId == null) _buildEmptyBranchState() else ...[
+              _buildCategorySection(),
+              const SizedBox(height: 24),
+              _buildRecommendationSection(),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }
@@ -577,16 +582,168 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==================== CATALOG TAB ====================
+  final List<_ProductData> _catalogProducts = [
+    _ProductData('Canon EOS R6', 'Rp 350.000', '/hari', true, Icons.photo_camera_rounded, const Color(0xFF3B82F6)),
+    _ProductData('Sony A7 IV', 'Rp 400.000', '/hari', true, Icons.photo_camera_rounded, const Color(0xFF8B5CF6)),
+    _ProductData('DJI RS 3', 'Rp 250.000', '/hari', false, Icons.videocam_rounded, const Color(0xFF10B981)),
+    _ProductData('Sony 24-70mm GM', 'Rp 150.000', '/hari', true, Icons.camera_rounded, const Color(0xFF8B5CF6)),
+    _ProductData('Godox SL-60W', 'Rp 100.000', '/hari', true, Icons.light_mode_rounded, const Color(0xFFF59E0B)),
+    _ProductData('Rode VideoMic Pro', 'Rp 75.000', '/hari', true, Icons.headphones_rounded, const Color(0xFFEF4444)),
+  ];
+
+  String _catalogSearchQuery = '';
+  String _catalogSelectedCategory = 'Semua';
+
   Widget _buildCatalogTab() {
     if (_selectedBranchId == null) {
       return _buildTabEmptyBranch('Katalog');
     }
-    return _buildSimplePlaceholder('Katalog', 'Daftar produk dari cabang\n$_selectedBranchName', Icons.inventory_2_outlined);
+
+    final categories = ['Semua', 'Kamera', 'Lensa', 'Stabilizer', 'Lighting', 'Aksesoris'];
+    final filteredProducts = _catalogProducts.where((p) {
+      final matchesSearch = _catalogSearchQuery.isEmpty ||
+          p.name.toLowerCase().contains(_catalogSearchQuery.toLowerCase());
+      final matchesCategory = _catalogSelectedCategory == 'Semua' ||
+          (_catalogSelectedCategory == 'Kamera' && p.icon == Icons.photo_camera_rounded) ||
+          (_catalogSelectedCategory == 'Lensa' && p.icon == Icons.camera_rounded) ||
+          (_catalogSelectedCategory == 'Stabilizer' && p.icon == Icons.videocam_rounded) ||
+          (_catalogSelectedCategory == 'Lighting' && p.icon == Icons.light_mode_rounded) ||
+          (_catalogSelectedCategory == 'Aksesoris' && p.icon == Icons.headphones_rounded);
+      return matchesSearch && matchesCategory;
+    }).toList();
+
+    return Column(
+      children: [
+        // Search bar
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+          child: TextField(
+            onChanged: (value) => setState(() => _catalogSearchQuery = value),
+            decoration: InputDecoration(
+              hintText: 'Cari produk...',
+              prefixIcon: const Icon(Icons.search_rounded, color: Color(0xFF94A3B8)),
+              filled: true,
+              fillColor: Colors.white,
+              border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(12),
+                borderSide: const BorderSide(color: Color(0xFF3B82F6), width: 2),
+              ),
+            ),
+          ),
+        ),
+        // Category chips
+        SizedBox(
+          height: 44,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            itemCount: categories.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 8),
+            itemBuilder: (context, index) {
+              final cat = categories[index];
+              final isSelected = _catalogSelectedCategory == cat;
+              return ChoiceChip(
+                label: Text(cat, style: GoogleFonts.poppins(fontSize: 12, fontWeight: FontWeight.w500)),
+                selected: isSelected,
+                onSelected: (_) => setState(() => _catalogSelectedCategory = cat),
+                selectedColor: const Color(0xFF3B82F6).withValues(alpha: 0.15),
+                backgroundColor: Colors.white,
+                side: BorderSide(color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFFE2E8F0)),
+                labelStyle: GoogleFonts.poppins(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w500,
+                  color: isSelected ? const Color(0xFF3B82F6) : const Color(0xFF64748B),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: 8),
+        // Product list
+        Expanded(
+          child: filteredProducts.isEmpty
+              ? Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.search_off_rounded, size: 48, color: const Color(0xFF94A3B8)),
+                      const SizedBox(height: 12),
+                      Text('Tidak ada produk ditemukan', style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF64748B))),
+                    ],
+                  ),
+                )
+              : ListView.builder(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+                  itemCount: filteredProducts.length,
+                  itemBuilder: (context, index) => _buildProductCard(filteredProducts[index]),
+                ),
+        ),
+      ],
+    );
   }
 
   // ==================== RENTALS TAB ====================
   Widget _buildRentalsTab() {
-    return _buildSimplePlaceholder('Penyewaan', 'Belum ada riwayat penyewaan.\nMulai sewa kamera favorit Anda!', Icons.shopping_bag_outlined);
+    final rentals = <Map<String, dynamic>>[];
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Riwayat Penyewaan',
+            style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D)),
+          ),
+          const SizedBox(height: 16),
+          if (rentals.isEmpty)
+            Expanded(
+              child: Center(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(color: const Color(0xFF3B82F6).withValues(alpha: 0.1), shape: BoxShape.circle),
+                      child: const Icon(Icons.shopping_bag_outlined, size: 44, color: Color(0xFF3B82F6)),
+                    ),
+                    const SizedBox(height: 20),
+                    Text(
+                      'Belum Ada Penyewaan',
+                      style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D)),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Mulai sewa kamera favorit Anda\ndari katalog produk.',
+                      style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B)),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                      onPressed: () => setState(() => _selectedIndex = 1),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF3B82F6),
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                      ),
+                      child: Text('Lihat Katalog', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   // ==================== PROFILE TAB ====================
@@ -594,20 +751,60 @@ class _HomeScreenState extends State<HomeScreen> {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(20),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SizedBox(height: 20),
-          CircleAvatar(
-            radius: 44,
-            backgroundColor: const Color(0xFF3B82F6).withValues(alpha: 0.1),
-            child: Text(
-              widget.user.username.isNotEmpty ? widget.user.username[0].toUpperCase() : 'U',
-              style: GoogleFonts.poppins(fontSize: 32, fontWeight: FontWeight.w600, color: const Color(0xFF3B82F6)),
+          Center(
+            child: Column(
+              children: [
+                CircleAvatar(
+                  radius: 44,
+                  backgroundColor: const Color(0xFF3B82F6).withValues(alpha: 0.1),
+                  child: Text(
+                    widget.user.username.isNotEmpty ? widget.user.username[0].toUpperCase() : 'U',
+                    style: GoogleFonts.poppins(fontSize: 32, fontWeight: FontWeight.w600, color: const Color(0xFF3B82F6)),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Text(widget.user.username, style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D))),
+                const SizedBox(height: 4),
+                Text(widget.user.email, style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF64748B))),
+              ],
             ),
           ),
-          const SizedBox(height: 16),
-          Text(widget.user.username, style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D))),
-          Text(widget.user.email, style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF64748B))),
-          const SizedBox(height: 32),
+          const SizedBox(height: 24),
+          _buildProfileInfoCard('Role', widget.user.role),
+          const SizedBox(height: 12),
+          _buildProfileInfoCard('Cabang aktif', _selectedBranchName ?? 'Belum dipilih'),
+          const SizedBox(height: 24),
+          Text('Akun', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D))),
+          const SizedBox(height: 12),
+          ListTile(
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
+            leading: const Icon(Icons.edit_rounded, color: Color(0xFF3B82F6)),
+            title: Text('Edit Profil', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+            trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Fitur edit profil belum tersedia', style: GoogleFonts.poppins())),
+              );
+            },
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            tileColor: Colors.white,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12), side: const BorderSide(color: Color(0xFFE2E8F0))),
+            leading: const Icon(Icons.help_outline_rounded, color: Color(0xFF3B82F6)),
+            title: Text('Bantuan', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w500)),
+            trailing: const Icon(Icons.chevron_right_rounded, color: Color(0xFF94A3B8)),
+            onTap: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Hubungi admin untuk bantuan', style: GoogleFonts.poppins())),
+              );
+            },
+          ),
+          const SizedBox(height: 24),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -619,6 +816,31 @@ class _HomeScreenState extends State<HomeScreen> {
                 padding: const EdgeInsets.symmetric(vertical: 14),
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildProfileInfoCard(String label, String value) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: GoogleFonts.poppins(fontSize: 13, color: const Color(0xFF64748B))),
+          Flexible(
+            child: Text(
+              value,
+              style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D)),
+              overflow: TextOverflow.ellipsis,
             ),
           ),
         ],
@@ -670,28 +892,7 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildSimplePlaceholder(String title, String subtitle, IconData icon) {
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              width: 88,
-              height: 88,
-              decoration: BoxDecoration(color: const Color(0xFF3B82F6).withValues(alpha: 0.1), shape: BoxShape.circle),
-              child: Icon(icon, size: 44, color: const Color(0xFF3B82F6)),
-            ),
-            const SizedBox(height: 20),
-            Text(title, style: GoogleFonts.poppins(fontSize: 20, fontWeight: FontWeight.w600, color: const Color(0xFF101B2D))),
-            const SizedBox(height: 8),
-            Text(subtitle, style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF64748B)), textAlign: TextAlign.center),
-          ],
-        ),
-      ),
-    );
-  }
+
 
   void _showLogoutDialog() {
     showDialog(
