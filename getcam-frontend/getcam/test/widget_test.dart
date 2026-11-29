@@ -8,14 +8,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:getcam/main.dart';
+import 'package:getcam/config/theme.dart';
+import 'package:getcam/screens/auth/login_screen.dart';
 
 void main() {
   testWidgets('Login screen renders correctly', (WidgetTester tester) async {
-    // Build our app and trigger a frame.
-    await tester.pumpWidget(const GetCamApp());
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.lightTheme,
+        home: const LoginScreen(),
+      ),
+    );
 
-    // Verify that login screen elements are present.
     expect(find.text('GetCam'), findsOneWidget);
     expect(find.text('Welcome Back'), findsOneWidget);
     expect(find.text('Masuk'), findsOneWidget);
