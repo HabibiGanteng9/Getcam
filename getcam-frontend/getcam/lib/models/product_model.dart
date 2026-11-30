@@ -23,40 +23,61 @@ class Product {
     final value = pricePerDay.round();
     final digits = value.toString();
     final buffer = StringBuffer();
+
     for (int i = 0; i < digits.length; i++) {
       final positionFromEnd = digits.length - i;
+
       buffer.write(digits[i]);
-      if (positionFromEnd > 1 && positionFromEnd % 3 == 1) {
+
+      if (positionFromEnd > 1 &&
+          positionFromEnd % 3 == 1) {
         buffer.write('.');
       }
     }
+
     return 'Rp $buffer';
   }
 
   factory Product.fromJson(Map<String, dynamic> json) {
     final rawPrice = json['harga_sewa'];
+
     double price;
+
     if (rawPrice is num) {
       price = rawPrice.toDouble();
     } else {
-      price = double.tryParse(rawPrice?.toString() ?? '0') ?? 0;
+      price = double.tryParse(
+            rawPrice?.toString() ?? '0',
+          ) ??
+          0;
     }
 
     final rawStock = json['stok'];
+
     int stock;
+
     if (rawStock is num) {
       stock = rawStock.toInt();
     } else {
-      stock = int.tryParse(rawStock?.toString() ?? '0') ?? 0;
+      stock = int.tryParse(
+            rawStock?.toString() ?? '0',
+          ) ??
+          0;
     }
 
     return Product(
-      id: (json['id_product'] as num?)?.toInt() ?? 0,
+      id: json['id_product'] is num
+          ? (json['id_product'] as num).toInt()
+          : int.tryParse(
+                json['id_product']?.toString() ?? '',
+              ) ??
+              0,
       name: json['nama_product']?.toString() ?? '-',
       description: json['deskripsi']?.toString(),
       pricePerDay: price,
       imageUrl: json['foto_product']?.toString(),
-      categoryName: json['nama_category']?.toString() ?? 'Lainnya',
+      categoryName:
+          json['nama_category']?.toString() ?? 'Lainnya',
       stock: stock,
     );
   }

@@ -1,4 +1,3 @@
-
 import 'package:flutter/foundation.dart';
 import '../models/product_model.dart';
 
@@ -27,12 +26,17 @@ class CartService extends ChangeNotifier {
 
   double get totalPrice => _items.fold(
         0,
-        (total, item) => total + item.product.pricePerDay * item.quantity,
+        (total, item) =>
+            total + item.product.pricePerDay * item.quantity,
       );
 
   bool get isEmpty => _items.isEmpty;
 
-  void addProduct(Product product, String branchId, {int quantity = 1}) {
+  void addProduct(
+    Product product,
+    String branchId, {
+    int quantity = 1,
+  }) {
     if (_branchId != null && _branchId != branchId) {
       _items.clear();
     }
@@ -45,13 +49,17 @@ class CartService extends ChangeNotifier {
 
     if (index >= 0) {
       final newQuantity = _items[index].quantity + quantity;
-      _items[index].quantity =
-          newQuantity > product.stock ? product.stock : newQuantity;
+
+      _items[index].quantity = newQuantity > product.stock
+          ? product.stock
+          : newQuantity;
     } else {
       _items.add(
         CartItem(
           product: product,
-          quantity: quantity > product.stock ? product.stock : quantity,
+          quantity: quantity > product.stock
+              ? product.stock
+              : quantity,
         ),
       );
     }
@@ -67,6 +75,7 @@ class CartService extends ChangeNotifier {
     if (index == -1) return;
 
     final item = _items[index];
+
     if (item.quantity < item.product.stock) {
       item.quantity++;
       notifyListeners();
@@ -86,13 +95,22 @@ class CartService extends ChangeNotifier {
       _items.removeAt(index);
     }
 
-    if (_items.isEmpty) _branchId = null;
+    if (_items.isEmpty) {
+      _branchId = null;
+    }
+
     notifyListeners();
   }
 
   void remove(int productId) {
-    _items.removeWhere((item) => item.product.id == productId);
-    if (_items.isEmpty) _branchId = null;
+    _items.removeWhere(
+      (item) => item.product.id == productId,
+    );
+
+    if (_items.isEmpty) {
+      _branchId = null;
+    }
+
     notifyListeners();
   }
 

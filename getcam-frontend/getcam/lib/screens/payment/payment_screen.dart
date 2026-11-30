@@ -1,17 +1,19 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../services/cart_service.dart';
 import '../../services/product_service.dart';
 
 class PaymentScreen extends StatefulWidget {
   final int rentalId;
   final double totalHarga;
+  final bool clearCartOnSuccess;
 
   const PaymentScreen({
     super.key,
     required this.rentalId,
     required this.totalHarga,
+    this.clearCartOnSuccess = true,
   });
 
   @override
@@ -30,8 +32,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
     for (int i = 0; i < digits.length; i++) {
       buffer.write(digits[i]);
-      final remaining = digits.length - i;
 
+      final remaining = digits.length - i;
       if (remaining > 1 && remaining % 3 == 1) {
         buffer.write('.');
       }
@@ -41,6 +43,8 @@ class _PaymentScreenState extends State<PaymentScreen> {
   }
 
   Future<void> _pay() async {
+    if (_isLoading) return;
+
     setState(() => _isLoading = true);
 
     try {
@@ -51,10 +55,17 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
       if (!mounted) return;
 
+      final payment = response?['payment'];
+      final paymentStatus =
+          payment is Map ? payment['status']?.toString() : null;
+
       setState(() => _isLoading = false);
-      
-      CartService.instance.clear();
-      if (response?['payment']?['status'] == 'success')  {
+
+      if (paymentStatus == 'success') {
+        if (widget.clearCartOnSuccess) {
+          CartService.instance.clear();
+        }
+
         await showDialog<void>(
           context: context,
           barrierDismissible: false,
@@ -73,7 +84,10 @@ class _PaymentScreenState extends State<PaymentScreen> {
               TextButton(
                 onPressed: () {
                   Navigator.pop(dialogContext);
-                  Navigator.popUntil(context, (route) => route.isFirst);
+                  Navigator.popUntil(
+                    context,
+                    (route) => route.isFirst,
+                  );
                 },
                 child: const Text('Selesai'),
               ),
@@ -87,6 +101,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
       if (!mounted) return;
 
       setState(() => _isLoading = false);
+
       _showMessage(
         error.toString().replaceFirst('Exception: ', ''),
       );
@@ -146,7 +161,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
               ),
             ),
           ),
+
           const SizedBox(height: 24),
+
           Text(
             'Pilih Metode Pembayaran',
             style: GoogleFonts.poppins(
@@ -154,26 +171,32 @@ class _PaymentScreenState extends State<PaymentScreen> {
               fontWeight: FontWeight.w600,
             ),
           ),
+
           const SizedBox(height: 12),
+
           _buildMethod(
             value: 'transfer',
             title: 'Transfer Bank',
             subtitle: 'Pembayaran melalui transfer',
             icon: Icons.account_balance_outlined,
           ),
+
           _buildMethod(
             value: 'e-wallet',
             title: 'E-Wallet',
             subtitle: 'Pembayaran dompet digital',
             icon: Icons.account_balance_wallet_outlined,
           ),
+
           _buildMethod(
             value: 'cash',
             title: 'Cash',
             subtitle: 'Pembayaran tunai',
             icon: Icons.money_outlined,
           ),
+
           const SizedBox(height: 24),
+
           SizedBox(
             height: 52,
             child: ElevatedButton(
@@ -194,7 +217,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
                     ),
             ),
           ),
+
           const SizedBox(height: 12),
+
           Text(
             'Pembayaran ini merupakan simulasi untuk keperluan aplikasi.',
             textAlign: TextAlign.center,
@@ -208,39 +233,41 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
-  
-Widget _buildMethod({
-  required String value,
-  required String title,
-  required String subtitle,
-  required IconData icon,
-}) {
-  final selected = _selectedMethod == value;
+  Widget _buildMethod({
+    required String value,
+    required String title,
+    required String subtitle,
+    required IconData icon,
+  }) {
+    final selected = _selectedMethod == value;
 
-  return Card(
-    margin: const EdgeInsets.only(bottom: 10),
-    child: ListTile(
-      leading: Icon(icon, size: 28),
-      title: Text(
-        title,
-        style: GoogleFonts.poppins(
-          fontWeight: FontWeight.w600,
+    return Card(
+      margin: const EdgeInsets.only(bottom: 10),
+      child: ListTile(
+        leading: Icon(icon, size: 28),
+        title: Text(
+          title,
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+          ),
         ),
+        subtitle: Text(
+          subtitle,
+          style: GoogleFonts.poppins(fontSize: 11),
+        ),
+        trailing: Icon(
+          selected
+              ? Icons.radio_button_checked
+              : Icons.radio_button_unchecked,
+          color: selected
+              ? Theme.of(context).primaryColor
+              : Colors.grey,
+        ),
+        selected: selected,
+        onTap: _isLoading
+            ? null
+            : () => setState(() => _selectedMethod = value),
       ),
-      subtitle: Text(
-        subtitle,
-        style: GoogleFonts.poppins(fontSize: 11),
-      ),
-      trailing: Icon(
-        selected
-            ? Icons.radio_button_checked
-            : Icons.radio_button_unchecked,
-        color: selected ? Theme.of(context).primaryColor : Colors.grey,
-      ),
-      selected: selected,
-      onTap: () => setState(() => _selectedMethod = value),
-    ),
-  );
-}
-
+    );
+  }
 }

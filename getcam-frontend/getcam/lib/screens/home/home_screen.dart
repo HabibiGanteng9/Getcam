@@ -10,6 +10,7 @@ import '../auth/login_screen.dart';
 import '../product_detail/product_detail_screen.dart';
 import '../../services/cart_service.dart';
 import '../cart/cart_screen.dart';
+import '../rentals/rental_history_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final User user;
@@ -22,6 +23,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   int _selectedIndex = 0;
+  int _rentalRefreshTrigger = 0;
   final _authService = AuthService();
   final _branchService = BranchService();
   final _productService = ProductService();
@@ -1210,60 +1212,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ==================== RENTALS TAB ====================
-  Widget _buildRentalsTab() {
-    final rentals = <Map<String, dynamic>>[];
-    return Padding(
-      padding: const EdgeInsets.all(20),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Riwayat Penyewaan',
-            style: GoogleFonts.poppins(fontSize: 22, fontWeight: FontWeight.w600, color: AppTheme.primary),
-          ),
-          const SizedBox(height: 16),
-          if (rentals.isEmpty)
-            Expanded(
-              child: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(color: AppTheme.accent.withValues(alpha: 0.1), shape: BoxShape.circle),
-                      child: const Icon(Icons.shopping_bag_outlined, size: 44, color: Color(0xFF3B82F6)),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Belum Ada Penyewaan',
-                      style: GoogleFonts.poppins(fontSize: 18, fontWeight: FontWeight.w600, color: AppTheme.primary),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Mulai sewa kamera favorit Anda\ndari katalog produk.',
-                      style: GoogleFonts.poppins(fontSize: 13, color: AppTheme.greyDark),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                      onPressed: () => setState(() => _selectedIndex = 1),
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: AppTheme.accent,
-                        foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                      ),
-                      child: Text('Lihat Katalog', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
-  }
+ Widget _buildRentalsTab() {
+  return RentalHistoryScreen(
+    refreshTrigger: _rentalRefreshTrigger,
+  );
+}
 
   // ==================== PROFILE TAB ====================
   Widget _buildProfileTab() {
@@ -1476,34 +1429,53 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildNavItem(int index, IconData activeIcon, IconData inactiveIcon, String label) {
-    final isSelected = _selectedIndex == index;
-    final color = isSelected ? AppTheme.accent : AppTheme.grey;
-    return Expanded(
-      child: InkWell(
-        onTap: () => setState(() => _selectedIndex = index),
-        borderRadius: BorderRadius.circular(12),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(isSelected ? activeIcon : inactiveIcon, color: color, size: 24),
-              const SizedBox(height: 4),
-              Text(
-                label,
-                style: GoogleFonts.poppins(
-                  fontSize: 11,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w500,
-                  color: color,
-                ),
+  Widget _buildNavItem(
+  int index,
+  IconData activeIcon,
+  IconData inactiveIcon,
+  String label,
+) {
+  final isSelected = _selectedIndex == index;
+  final color = isSelected ? AppTheme.accent : AppTheme.grey;
+
+  return Expanded(
+    child: InkWell(
+      onTap: () {
+        setState(() {
+          _selectedIndex = index;
+
+          if (index == 2) {
+            _rentalRefreshTrigger++;
+          }
+        });
+      },
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              isSelected ? activeIcon : inactiveIcon,
+              color: color,
+              size: 24,
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                fontWeight:
+                    isSelected ? FontWeight.w600 : FontWeight.w500,
+                color: color,
               ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 }
 
 // ==================== BRANCH SELECTOR SHEET ====================
