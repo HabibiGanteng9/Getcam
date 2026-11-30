@@ -1,5 +1,7 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+
 import '../../models/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/branch_service.dart';
@@ -19,41 +21,27 @@ class ProductDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  State<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  final _productService = ProductService();
-  final _branchService = BranchService();
+  final ProductService _productService = ProductService();
+  final BranchService _branchService = BranchService();
 
   String? _selectedBranchId;
 
-  // Availability check state
-  bool _isCheckingAvailability = false;
-  String? _availabilityError;
-  int? _stokTersedia;
-  bool _isAvailable = false;
-
-  // Rental selection state
   String? _tanggalMulai;
   String? _tanggalSelesai;
-  int _jumlah = 1;
 
-  // Loading states
+  int _jumlah = 1;
+  int? _stokTersedia;
+
+  bool _isCheckingAvailability = false;
+  bool _isAvailable = false;
   bool _isLoading = false;
 
-  // Date formatters
-  String _formatDate(DateTime date) {
-    return '${date.year.toString().padLeft(4, '0')}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
-  }
-
-  String _formatDisplayDate(DateTime date) {
-    const months = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
-    ];
-    return '${date.day} ${months[date.month - 1]} ${date.year}';
-  }
+  String? _availabilityError;
 
   @override
   void initState() {
@@ -65,50 +53,122 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   Future<void> _initBranch() async {
     if (_selectedBranchId == null) {
       final branchId = await _branchService.getSelectedBranchId();
-      if (mounted) {
-        setState(() => _selectedBranchId = branchId);
-      }
+
+      if (!mounted) return;
+
+      setState(() {
+        _selectedBranchId = branchId;
+      });
     }
   }
 
-  /// Format rupiah with thousands separator
-  String _formatRupiah(int nilai) {
-    final digits = nilai.toString();
+  String _formatDate(DateTime date) {
+    return '${date.year.toString().padLeft(4, '0')}-'
+        '${date.month.toString().padLeft(2, '0')}-'
+        '${date.day.toString().padLeft(2, '0')}';
+  }
+
+  String _formatDisplayDate(DateTime date) {
+    const months = [
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
+    ];
+
+    return '${date.day} ${months[date.month - 1]} ${date.year}';
+  }
+
+  String _formatRupiah(int value) {
+    final digits = value.toString();
     final buffer = StringBuffer();
+
     for (int i = 0; i < digits.length; i++) {
       if (i > 0 && (digits.length - i) % 3 == 0) {
         buffer.write('.');
       }
       buffer.write(digits[i]);
     }
+
     return 'Rp ${buffer.toString()}';
   }
 
-  /// Check availability for selected date range
+  Future<void> _pickDate(bool isStart) async {
+    final today = DateTime.now();
+    final tomorrow = DateTime(today.year, today.month, today.day + 1);
+
+    final startDate = _tanggalMulai != null
+        ? DateTime.parse(_tanggalMulai!)
+        : tomorrow;
+
+    final initialDate = isStart
+        ? (DateTime.tryParse(_tanggalMulai ?? '') ?? tomorrow)
+        : (DateTime.tryParse(_tanggalSelesai ?? '') ?? startDate);
+
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: initialDate,
+      firstDate: isStart ? tomorrow : startDate,
+      lastDate: today.add(const Duration(days: 365)),
+    );
+
+    if (picked == null || !mounted) return;
+
+    setState(() {
+      if (isStart) {
+        _tanggalMulai = _formatDate(picked);
+
+        if (_tanggalSelesai != null) {
+          final end = DateTime.parse(_tanggalSelesai!);
+
+          if (end.isBefore(picked)) {
+            _tanggalSelesai = null;
+          }
+        }
+      } else {
+        _tanggalSelesai = _formatDate(picked);
+      }
+
+      _stokTersedia = null;
+      _isAvailable = false;
+      _availabilityError = null;
+    });
+
+    if (_tanggalMulai != null && _tanggalSelesai != null) {
+      await _checkAvailability();
+    }
+  }
+
   Future<void> _checkAvailability() async {
+    if (_selectedBranchId == null) {
+      setState(() {
+        _availabilityError = 'Pilih cabang terlebih dahulu';
+        _stokTersedia = null;
+        _isAvailable = false;
+      });
+      return;
+    }
+
     if (_tanggalMulai == null || _tanggalSelesai == null) {
       setState(() {
-        _availabilityError = 'Pilih tanggal sewa';
+        _availabilityError = 'Pilih tanggal sewa terlebih dahulu';
         _stokTersedia = null;
         _isAvailable = false;
       });
       return;
     }
 
-    // Validate dates are in YYYY-MM-DD format and start <= end
-    final datePattern = RegExp(r'^\d{4}-\d{2}-\d{2}$');
-    if (!datePattern.hasMatch(_tanggalMulai!) || !datePattern.hasMatch(_tanggalSelesai!)) {
-      setState(() {
-        _availabilityError = 'Format tanggal tidak valid (harus YYYY-MM-DD)';
-        _stokTersedia = null;
-        _isAvailable = false;
-      });
-      return;
-    }
-
-    // Parse dates for comparison
     final startDate = DateTime.tryParse(_tanggalMulai!);
     final endDate = DateTime.tryParse(_tanggalSelesai!);
+
     if (startDate == null || endDate == null) {
       setState(() {
         _availabilityError = 'Format tanggal tidak valid';
@@ -120,7 +180,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
     if (startDate.isAfter(endDate)) {
       setState(() {
-        _availabilityError = 'Tanggal mulai harus sebelum tanggal selesai';
+        _availabilityError = 'Tanggal mulai tidak boleh setelah tanggal selesai';
         _stokTersedia = null;
         _isAvailable = false;
       });
@@ -135,24 +195,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     });
 
     try {
-      final availability = await _productService.checkProductAvailability(
+      final availability =
+          await _productService.checkProductAvailability(
         productId: widget.product.id,
         branchId: _selectedBranchId!,
         tanggalMulai: _tanggalMulai!,
         tanggalSelesai: _tanggalSelesai!,
       );
 
+      final stock = availability?['stok_tersedia'];
+
+      final availableStock = stock is num
+          ? stock.toInt()
+          : int.tryParse(stock?.toString() ?? '') ?? 0;
+
+      if (!mounted) return;
+
       setState(() {
-        if (availability != null) {
-          _stokTersedia = availability['stok_tersedia'] as int?;
-          _isAvailable = (_stokTersedia ?? 0) > 0;
-        } else {
-          _stokTersedia = 0;
-          _isAvailable = false;
-        }
+        _stokTersedia = availableStock;
+        _isAvailable = availableStock >= _jumlah && availableStock > 0;
         _isCheckingAvailability = false;
+
+        if (availableStock == 0) {
+          _availabilityError =
+              'Stok tidak tersedia pada tanggal tersebut';
+        } else if (availableStock < _jumlah) {
+          _availabilityError =
+              'Stok tersedia hanya $availableStock barang';
+        }
       });
     } catch (e) {
+      if (!mounted) return;
+
       setState(() {
         _availabilityError = e.toString();
         _stokTersedia = null;
@@ -162,162 +236,178 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     }
   }
 
-  /// Show date picker for start or end date
-  Future<void> _pickDate(BuildContext context, bool isStart) async {
-    final initialDate = isStart
-        ? DateTime.now().add(const Duration(days: 1))
-        : _tanggalMulai != null
-            ? DateTime.parse(_tanggalMulai!).add(const Duration(days: 1))
-            : DateTime.now().add(const Duration(days: 1));
+  void _changeQuantity(int value) {
+    final newQuantity = _jumlah + value;
 
-    final picked = await showDatePicker(
-      context: context,
-      initialDate: initialDate,
-      firstDate: DateTime.now(),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-    );
+    if (newQuantity < 1) return;
 
-    if (picked != null) {
-      final formatted = _formatDate(picked);
-      setState(() {
-        if (isStart) {
-          _tanggalMulai = formatted;
-          // Ensure end date is after start date
-          if (_tanggalSelesai != null) {
-            final start = DateTime.parse(_tanggalMulai!);
-            final end = DateTime.parse(_tanggalSelesai!);
-            if (end.isBefore(start)) {
-              _tanggalSelesai = null;
-            }
-          }
-        } else {
-          _tanggalSelesai = formatted;
-          // Ensure end date is after start date
-          if (_tanggalMulai != null) {
-            final start = DateTime.parse(_tanggalMulai!);
-            final end = DateTime.parse(_tanggalSelesai!);
-            if (start.isAfter(end)) {
-              _tanggalSelesai = _tanggalMulai;
-            }
-          }
-        }
-      });
-      _checkAvailability();
+    if (_stokTersedia != null && newQuantity > _stokTersedia!) {
+      return;
     }
+
+    setState(() {
+      _jumlah = newQuantity;
+      _isAvailable =
+          _stokTersedia != null && _stokTersedia! >= _jumlah;
+    });
   }
 
-  /// Add product to rental (navigate to checkout summary)
   void _addToRental() {
-    if (_tanggalMulai == null || _tanggalSelesai == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Pilih tanggal sewa terlebih dahulu'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+    if (_selectedBranchId == null) {
+      _showMessage('Pilih cabang terlebih dahulu');
       return;
     }
-    if (!_isAvailable) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_availabilityError ?? 'Produk tidak tersedia'),
-          behavior: SnackBarBehavior.floating,
-        ),
+
+    if (_tanggalMulai == null || _tanggalSelesai == null) {
+      _showMessage('Pilih tanggal sewa terlebih dahulu');
+      return;
+    }
+
+    if (_isCheckingAvailability) return;
+
+    if (_stokTersedia == null || !_isAvailable) {
+      _showMessage(
+        _availabilityError ?? 'Silakan cek ketersediaan stok',
       );
       return;
     }
 
-    // Calculate total days and harga (matching backend: +1 day)
+    if (_jumlah > _stokTersedia!) {
+      _showMessage('Stok tidak mencukupi');
+      return;
+    }
+
     final startDate = DateTime.parse(_tanggalMulai!);
     final endDate = DateTime.parse(_tanggalSelesai!);
-    final hariSewa = endDate.difference(startDate).inDays + 1; // +1 like backend
-    final totalHarga = (widget.product.pricePerDay * hariSewa * _jumlah).round();
 
-    // Show summary dialog
+    final hariSewa = endDate.difference(startDate).inDays + 1;
+
+    final totalHarga =
+        (widget.product.pricePerDay * hariSewa * _jumlah).round();
+
     _showRentalSummary(totalHarga);
   }
 
   void _showRentalSummary(int totalHarga) {
     showDialog(
       context: context,
-      builder: (context) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text(
-          'Ringkasan Penyewaan',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-        ),
-        content: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Produk: ${widget.product.name}',
-                style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Cabang: ${_selectedBranchId != null ? 'Sudah dipilih' : 'Belum dipilih'}',
-                style: GoogleFonts.poppins(),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Tanggal Sewa: ${_formatDisplayDate(DateTime.parse(_tanggalMulai!))} s/d ${_formatDisplayDate(DateTime.parse(_tanggalSelesai!))}',
-                style: GoogleFonts.poppins(),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                'Jumlah: $_jumlah',
-                style: GoogleFonts.poppins(),
-              ),
-              const SizedBox(height: 8),
-              Divider(color: AppTheme.grey, height: 24),
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Text(
-                    'Total Harga',
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w500),
-                  ),
-                  Text(
-                    _formatRupiah(totalHarga),
-                    style: GoogleFonts.poppins(
-                      fontWeight: FontWeight.w600,
-                      color: AppTheme.accent,
-                    ),
-                  ),
-                ],
-              ),
-            ],
+      builder: (dialogContext) {
+        return AlertDialog(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
           ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Batal', style: GoogleFonts.poppins()),
-          ),
-          ElevatedButton(
-            onPressed: () => _createRental(totalHarga),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accent,
-              foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          title: Text(
+            'Ringkasan Penyewaan',
+            style: GoogleFonts.poppins(
+              fontWeight: FontWeight.w600,
             ),
-            child: Text('Lanjut ke Pembayaran', style: GoogleFonts.poppins(fontWeight: FontWeight.w600)),
           ),
-        ],
-      ),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _summaryText('Produk', widget.product.name),
+                const SizedBox(height: 8),
+                _summaryText('Jumlah', '$_jumlah'),
+                const SizedBox(height: 8),
+                _summaryText(
+                  'Cabang',
+                  'Cabang ID $_selectedBranchId',
+                ),
+                const SizedBox(height: 8),
+                _summaryText(
+                  'Tanggal Mulai',
+                  _formatDisplayDate(
+                    DateTime.parse(_tanggalMulai!),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _summaryText(
+                  'Tanggal Selesai',
+                  _formatDisplayDate(
+                    DateTime.parse(_tanggalSelesai!),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Divider(color: AppTheme.grey),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text(
+                      'Total Harga',
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                    Text(
+                      _formatRupiah(totalHarga),
+                      style: GoogleFonts.poppins(
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.accent,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext),
+              child: Text(
+                'Batal',
+                style: GoogleFonts.poppins(),
+              ),
+            ),
+            ElevatedButton(
+              onPressed: _isLoading
+                  ? null
+                  : () => _createRental(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accent,
+                foregroundColor: Colors.white,
+              ),
+              child: Text(
+                'Lanjut ke Pembayaran',
+                style: GoogleFonts.poppins(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
-  Future<void> _createRental(int totalHarga) async {
-    if (_tanggalMulai == null || _tanggalSelesai == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tanggal sewa belum dipilih'),
-          behavior: SnackBarBehavior.floating,
+  Widget _summaryText(String label, String value) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            color: AppTheme.grey,
+          ),
         ),
-      );
+        Text(
+          value,
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _createRental() async {
+    if (_tanggalMulai == null ||
+        _tanggalSelesai == null ||
+        _selectedBranchId == null) {
+      _showMessage('Data penyewaan belum lengkap');
       return;
     }
 
@@ -330,66 +420,61 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           {
             'product_id': widget.product.id,
             'jumlah': _jumlah,
-          }
+          },
         ],
         tanggalMulai: _tanggalMulai!,
         tanggalSelesai: _tanggalSelesai!,
       );
 
-      // Close dialog and show payment screen
       if (!mounted) return;
+
       Navigator.pop(context);
       _showPaymentScreen(response);
     } catch (e) {
       if (!mounted) return;
-      setState(() {
-        _availabilityError = e.toString();
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal membuat penyewaan: $e'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
+
+      _showMessage('Gagal membuat penyewaan: $e');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
-  void _showPaymentScreen(dynamic rentalResponse) {
-    // In a full implementation, this would have payment method selection
-    // For now, show success and navigate
+  void _showPaymentScreen(dynamic response) {
+    final rentalId = response is Map
+        ? response['id_rental'] ?? ''
+        : '';
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          'Penyewaan berhasil dibuat! ID: ${rentalResponse['id_rental'] ?? ''}',
+          'Penyewaan berhasil dibuat! ID: $rentalId',
         ),
         behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'Lihat Riwayat',
-          onPressed: () {
-            // Navigator.pushReplacementNamed(context, '/rentals');
-          },
-        ),
+        duration: const Duration(seconds: 4),
+      ),
+    );
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(message),
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    // Build availability check UI if we have a branch
-    Widget? availabilityUi;
-    if (_selectedBranchId != null) {
-      availabilityUi = _buildAvailabilitySection();
-    }
-
     return Scaffold(
       appBar: AppBar(
         title: Text(
           widget.product.name,
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
+          style: GoogleFonts.poppins(
+            fontWeight: FontWeight.w600,
+          ),
         ),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -400,7 +485,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Product image
             Container(
               width: double.infinity,
               height: 200,
@@ -408,21 +492,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 color: AppTheme.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: widget.product.imageUrl != null && widget.product.imageUrl!.isNotEmpty
+              child: widget.product.imageUrl != null &&
+                      widget.product.imageUrl!.isNotEmpty
                   ? ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: Image.network(
                         widget.product.imageUrl!,
                         fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) =>
-                            _buildProductIcon(widget.product.categoryName),
+                        errorBuilder: (_, _, _) => _buildProductIcon(),
                       ),
                     )
-                  : _buildProductIcon(widget.product.categoryName),
+                  : _buildProductIcon(),
             ),
+
             const SizedBox(height: 24),
 
-            // Product name
             Text(
               widget.product.name,
               style: GoogleFonts.poppins(
@@ -431,13 +515,15 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 color: AppTheme.primary,
               ),
             ),
+
             const SizedBox(height: 4),
 
-            // Price
             Row(
               children: [
                 Text(
-                  _formatRupiah(widget.product.pricePerDay.round()),
+                  _formatRupiah(
+                    widget.product.pricePerDay.round(),
+                  ),
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
@@ -447,15 +533,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 const SizedBox(width: 6),
                 Text(
                   '/hari',
-                  style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.greyDark),
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    color: AppTheme.greyDark,
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 4),
 
-            // Category tag
+            const SizedBox(height: 8),
+
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 4,
+              ),
               decoration: BoxDecoration(
                 color: AppTheme.accent.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(20),
@@ -469,53 +561,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 ),
               ),
             ),
-            const SizedBox(height: 4),
 
-            // Stock/status info
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: widget.product.available
-                    ? AppTheme.successGreen.withValues(alpha: 0.1)
-                    : AppTheme.errorRed.withValues(alpha: 0.1),
-                borderRadius: BorderRadius.circular(10),
-                border: Border.all(
-                  color: widget.product.available
-                      ? AppTheme.successGreen
-                      : AppTheme.errorRed,
-                ),
-              ),
-              child: Row(
-                children: [
-                  Icon(
-                    widget.product.available
-                        ? Icons.inventory_rounded
-                        : Icons.inventory_2_outlined,
-                    size: 16,
-                    color: widget.product.available
-                        ? AppTheme.successGreen
-                        : AppTheme.errorRed,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      widget.product.available
-                          ? 'Tersedia'
-                          : 'Stok Habis',
-                      style: GoogleFonts.poppins(
-                        fontSize: 10,
-                        color: widget.product.available
-                            ? AppTheme.successGreen
-                            : AppTheme.errorRed,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const SizedBox(height: 16),
+
+            _buildStockStatus(),
+
             const SizedBox(height: 24),
 
-            // Description if available
             if (widget.product.description != null &&
                 widget.product.description!.isNotEmpty) ...[
               Text(
@@ -529,47 +581,104 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               const SizedBox(height: 8),
               Text(
                 widget.product.description!,
-                style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.grey),
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppTheme.grey,
+                ),
               ),
               const SizedBox(height: 24),
             ],
 
-            // Availability check section
-            if (availabilityUi != null) ...[
-              availabilityUi,
-              const SizedBox(height: 24),
-            ],
+            _buildAvailabilitySection(),
 
-            // Rental form section
+            const SizedBox(height: 24),
+
             _buildRentalForm(),
 
-            // Action button
             const SizedBox(height: 32),
-            _isLoading
-                ? const Center(child: CircularProgressIndicator())
-                : ElevatedButton(
-                    onPressed: _addToRental,
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.accent,
-                      foregroundColor: Colors.white,
-                      elevation: 0,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                      textStyle: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600),
-                    ),
-                    child: _isCheckingAvailability
-                        ? const SizedBox(
-                            width: 20,
-                            height: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text(
-                            'Sewa Sekarang',
-                            style: TextStyle(fontSize: 14),
-                          ),
+
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _isLoading ||
+                        _isCheckingAvailability ||
+                        !_isAvailable
+                    ? null
+                    : _addToRental,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.accent,
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: AppTheme.grey,
+                  padding: const EdgeInsets.symmetric(
+                    vertical: 14,
                   ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+                child: Text(
+                  _isCheckingAvailability
+                      ? 'Memeriksa Stok...'
+                      : 'Sewa Sekarang',
+                  style: GoogleFonts.poppins(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _buildStockStatus() {
+    final available = _stokTersedia != null
+        ? _stokTersedia! > 0
+        : widget.product.available;
+
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: available
+            ? AppTheme.successGreen.withValues(alpha: 0.1)
+            : AppTheme.errorRed.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(
+          color: available
+              ? AppTheme.successGreen
+              : AppTheme.errorRed,
+        ),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            available
+                ? Icons.inventory_rounded
+                : Icons.inventory_2_outlined,
+            size: 16,
+            color: available
+                ? AppTheme.successGreen
+                : AppTheme.errorRed,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              _stokTersedia != null
+                  ? 'Stok tersedia: $_stokTersedia'
+                  : available
+                      ? 'Stok tersedia'
+                      : 'Stok habis',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: available
+                    ? AppTheme.successGreen
+                    : AppTheme.errorRed,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -580,7 +689,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(
+          color: const Color(0xFFE2E8F0),
+        ),
         boxShadow: [
           BoxShadow(
             color: AppTheme.primary.withValues(alpha: 0.03),
@@ -600,84 +711,128 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               color: AppTheme.primary,
             ),
           ),
+
           const SizedBox(height: 12),
 
-          // Date range inputs
-          _buildDateField('Tanggal Mulai', _tanggalMulai, (date) => _pickDate(context, true)),
+          _buildDateField(
+            'Tanggal Mulai',
+            _tanggalMulai,
+            () => _pickDate(true),
+          ),
+
           const SizedBox(height: 12),
-          _buildDateField('Tanggal Selesai', _tanggalSelesai, (date) => _pickDate(context, false)),
+
+          _buildDateField(
+            'Tanggal Selesai',
+            _tanggalSelesai,
+            () => _pickDate(false),
+          ),
 
           const SizedBox(height: 16),
 
-          // Check availability button
-          _isCheckingAvailability
-              ? const Center(child: CircularProgressIndicator())
-              : ElevatedButton(
-                  onPressed: _checkAvailability,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppTheme.accent,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-                  ),
-                  child: const Text('Cek Ketersediaan'),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: _isCheckingAvailability
+                  ? null
+                  : _checkAvailability,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppTheme.accent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  vertical: 12,
                 ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+              ),
+              child: Text(
+                _isCheckingAvailability
+                    ? 'Memeriksa...'
+                    : 'Cek Ketersediaan',
+              ),
+            ),
+          ),
 
-          const SizedBox(height: 16),
+          if (_availabilityError != null) ...[
+            const SizedBox(height: 12),
+            _buildAvailabilityResult(
+              _availabilityError!,
+              AppTheme.errorRed,
+            ),
+          ],
 
-          // Availability result
-          if (_isCheckingAvailability || _stokTersedia != null) ...[
-            if (_isCheckingAvailability) const CircularProgressIndicator()
-            else if (_isAvailable)
-              _buildAvailabilityResult('Tersedia', AppTheme.successGreen, 'Stok tersedia untuk disewa')
-            else
-              _buildAvailabilityResult('Tidak Tersedia', AppTheme.errorRed, _availabilityError ?? 'Stok tidak tersedia'),
+          if (_isAvailable && _stokTersedia != null) ...[
+            const SizedBox(height: 12),
+            _buildAvailabilityResult(
+              'Stok tersedia: $_stokTersedia barang',
+              AppTheme.successGreen,
+            ),
           ],
         ],
       ),
     );
   }
 
-  Widget _buildDateField(String label, String? date, Function(String) onTap) {
-    final formattedDate =
-        date != null ? _formatDisplayDate(DateTime.parse(date)) : 'Pilih tanggal';
+  Widget _buildDateField(
+    String label,
+    String? date,
+    VoidCallback onTap,
+  ) {
+    final formattedDate = date != null
+        ? _formatDisplayDate(DateTime.parse(date))
+        : 'Pilih tanggal';
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
           label,
-          style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.greyDark),
+          style: GoogleFonts.poppins(
+            fontSize: 12,
+            color: AppTheme.greyDark,
+          ),
         ),
         const SizedBox(height: 4),
         GestureDetector(
-          onTap: () => onTap(date ?? ''),
-          child: AbsorbPointer(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 14,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFE2E8F0),
               ),
-              child: Row(
-                children: [
-                  const Icon(Icons.calendar_today, color: Color(0xFF94A3B8), size: 18),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      formattedDate,
-                      style: GoogleFonts.poppins(
-                        fontSize: 13,
-                        color: _tanggalMulai != null && _tanggalSelesai != null
-                            ? AppTheme.primary
-                            : AppTheme.grey,
-                      ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.calendar_today,
+                  color: Color(0xFF94A3B8),
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    formattedDate,
+                    style: GoogleFonts.poppins(
+                      fontSize: 13,
+                      color: date != null
+                          ? AppTheme.primary
+                          : AppTheme.grey,
                     ),
                   ),
-                  const Icon(Icons.arrow_drop_down_rounded, color: Color(0xFF64748B), size: 20),
-                ],
-              ),
+                ),
+                const Icon(
+                  Icons.arrow_drop_down_rounded,
+                  color: Color(0xFF64748B),
+                  size: 20,
+                ),
+              ],
             ),
           ),
         ),
@@ -685,7 +840,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildAvailabilityResult(String title, Color color, String message) {
+  Widget _buildAvailabilityResult(
+    String message,
+    Color color,
+  ) {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -696,7 +854,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       child: Row(
         children: [
           Icon(
-            title.contains('Tersedia') ? Icons.check_circle : Icons.error,
+            color == AppTheme.successGreen
+                ? Icons.check_circle
+                : Icons.error,
             size: 20,
             color: color,
           ),
@@ -704,7 +864,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Expanded(
             child: Text(
               message,
-              style: GoogleFonts.poppins(fontSize: 12, color: color),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: color,
+              ),
             ),
           ),
         ],
@@ -712,11 +875,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Widget _buildProductIcon(String categoryName) {
+  Widget _buildProductIcon() {
     IconData icon;
     Color color;
 
-    switch (categoryName.toLowerCase()) {
+    switch (widget.product.categoryName.toLowerCase()) {
       case 'kamera':
         icon = Icons.photo_camera_rounded;
         color = AppTheme.accent;
@@ -746,7 +909,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
         color = AppTheme.greyDark;
     }
 
-    return Icon(icon, color: color, size: 48);
+    return Icon(
+      icon,
+      color: color,
+      size: 48,
+    );
   }
 
   Widget _buildRentalForm() {
@@ -755,7 +922,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(
+          color: const Color(0xFFE2E8F0),
+        ),
         boxShadow: [
           BoxShadow(
             color: AppTheme.primary.withValues(alpha: 0.03),
@@ -770,55 +939,74 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           Text(
             'Detail Penyewaan',
             style: GoogleFonts.poppins(
-                fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.primary),
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primary,
+            ),
           ),
+
           const SizedBox(height: 12),
 
-          // Jumlah (quantity)
           Row(
             children: [
-              Text('Jumlah', style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.greyDark)),
-              const Spacer(),
-              GestureDetector(
-                onTap: () {
-                  setState(() => _jumlah = _jumlah + 1);
-                },
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(8),
-                    border: Border.all(color: const Color(0xFFE2E8F0)),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.remove, size: 16, color: Color(0xFF64748B)),
-                      const SizedBox(width: 4),
-                      Text(
-                        _jumlah.toString(),
-                        style: GoogleFonts.poppins(
-                            fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.primary),
-                      ),
-                      const SizedBox(width: 4),
-                      const Icon(Icons.add, size: 16, color: Color(0xFF64748B)),
-                    ],
-                  ),
+              Text(
+                'Jumlah',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppTheme.greyDark,
                 ),
+              ),
+              const Spacer(),
+              IconButton(
+                onPressed: _jumlah > 1
+                    ? () => _changeQuantity(-1)
+                    : null,
+                icon: const Icon(Icons.remove),
+              ),
+              Text(
+                '$_jumlah',
+                style: GoogleFonts.poppins(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.primary,
+                ),
+              ),
+              IconButton(
+                onPressed: _stokTersedia != null &&
+                        _jumlah < _stokTersedia!
+                    ? () => _changeQuantity(1)
+                    : null,
+                icon: const Icon(Icons.add),
               ),
             ],
           ),
-          const SizedBox(height: 24),
 
-          // User info (if logged in)
+          if (_stokTersedia == null)
+            Text(
+              'Cek ketersediaan untuk menentukan jumlah maksimal',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                color: AppTheme.grey,
+              ),
+            ),
+
+          const SizedBox(height: 16),
+
           if (widget.user != null) ...[
             Text(
               'Pengguna: ${widget.user!.username}',
-              style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.greyDark),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppTheme.greyDark,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               'Email: ${widget.user!.email}',
-              style: GoogleFonts.poppins(fontSize: 12, color: AppTheme.greyDark),
+              style: GoogleFonts.poppins(
+                fontSize: 12,
+                color: AppTheme.greyDark,
+              ),
             ),
           ],
         ],
