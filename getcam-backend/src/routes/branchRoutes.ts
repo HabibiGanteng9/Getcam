@@ -4,6 +4,7 @@ import { authMiddleware } from '../middleware/authMiddleware.ts'
 import { adminMiddleware } from '../middleware/adminMiddleware.ts'
 import {
     getBranches,
+    getAllBranchesAdmin,
     createBranch,
     updateBranch,
     deleteBranch,
@@ -14,6 +15,7 @@ import {
 const router = express.Router()
 
 router.get('/', authMiddleware, getBranches)
+router.get('/admin/all', authMiddleware, adminMiddleware, getAllBranchesAdmin)
 router.post('/', authMiddleware, adminMiddleware, createBranch)
 router.get('/:id/products', authMiddleware, getBranchProducts)
 router.post('/:id/products', authMiddleware, adminMiddleware, addProductToBranch)

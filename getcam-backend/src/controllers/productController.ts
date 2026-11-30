@@ -2,6 +2,86 @@ import { type Request, type Response } from "express";
 import pool from "../config/database.ts";
 import uploadImage from "../utils/uploadImage.ts";
 
+// Daftar seluruh produk lintas cabang untuk admin.
+//
+// Berbeda dengan `GET /products`, endpoint ini tidak memfilter status maupun
+// stok, dan memakai LEFT JOIN sehingga produk yang belum punya baris
+// `product_stocks` tetap muncul. Stok diagregasi per produk.
+export const getAllProductsAdmin = async (req: Request, res: Response) => {
+  try {
+    const search = typeof req.query.q === "string" ? req.query.q.trim() : "";
+    const categoryId = req.query.category_id
+      ? Number(req.query.category_id)
+      : null;
+
+    if (
+      categoryId !== null &&
+      (!Number.isInteger(categoryId) || categoryId <= 0)
+    ) {
+      return res.status(400).json({
+        message: "ID kategori tidak valid",
+      });
+    }
+
+    let query = `
+            SELECT
+                products.id_product,
+                products.nama_product,
+                products.deskripsi,
+                products.harga_sewa,
+                products.foto_product,
+                products.status,
+                categories.id_category,
+                categories.nama_category,
+                COALESCE(SUM(product_stocks.stok), 0) AS total_stok,
+                COUNT(product_stocks.id_stock) AS jumlah_cabang
+            FROM products
+            JOIN categories
+                ON products.category_id = categories.id_category
+            LEFT JOIN product_stocks
+                ON products.id_product = product_stocks.product_id
+            WHERE 1 = 1
+        `;
+
+    const params: (string | number)[] = [];
+
+    if (categoryId !== null) {
+      query += ` AND products.category_id = ?`;
+      params.push(categoryId);
+    }
+
+    if (search) {
+      query += ` AND products.nama_product LIKE ?`;
+      params.push(`%${search}%`);
+    }
+
+    query += `
+            GROUP BY
+                products.id_product,
+                products.nama_product,
+                products.deskripsi,
+                products.harga_sewa,
+                products.foto_product,
+                products.status,
+                categories.id_category,
+                categories.nama_category
+            ORDER BY products.nama_product ASC
+        `;
+
+    const [products]: any = await pool.execute(query, params);
+
+    return res.status(200).json({
+      message: "Berhasil mengambil seluruh produk",
+      products,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      message: "Terjadi kesalahan pada server",
+    });
+  }
+};
+
 export const getProducts = async (req: Request, res: Response) => {
   try {
     const branchId = Number(req.query.branch_id);

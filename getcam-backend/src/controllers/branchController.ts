@@ -25,6 +25,29 @@ export const getBranches = async (req: Request, res: Response) => {
     }
 }
 
+// Mengambil seluruh cabang, termasuk yang sudah nonaktif.
+// Dipakai panel admin agar cabang nonaktif masih bisa diaktifkan kembali.
+export const getAllBranchesAdmin = async (req: Request, res: Response) => {
+    try {
+        const [branches]: any = await pool.execute(
+            `SELECT id_branch, nama_cabang, alamat, no_hp, status
+            FROM branches
+            ORDER BY status ASC, nama_cabang ASC`
+        )
+
+        return res.status(200).json({
+            message: 'Berhasil mengambil seluruh cabang',
+            branches
+        })
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            message: 'Terjadi kesalahan pada server'
+        })
+    }
+}
+
 // Menambahkan cabang
 export const createBranch = async (req: Request, res: Response) => {
     try {
