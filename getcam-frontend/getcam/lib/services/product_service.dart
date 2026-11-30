@@ -82,39 +82,46 @@ Future<Map<String, dynamic>?> simulatePayment({
 }
 
 
-  Future<Map<String, dynamic>?> checkProductAvailability({
-    required int productId,
-    required String branchId,
-    required String tanggalMulai,
-    required String tanggalSelesai,
-  }) async {
-    final prefs = await SharedPreferences.getInstance();
-    final token = prefs.getString(_tokenKey);
+  
+Future<Map<String, dynamic>?> checkProductAvailability({
+  required int productId,
+  required String branchId,
+  required String tanggalMulai,
+  required String tanggalSelesai,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString(_tokenKey);
 
-    final uri = Uri.parse(
-        '${ApiConfig.products}/$productId/availability')
-        .replace(queryParameters: {
-      'branch_id': branchId,
-      'tanggal_mulai': tanggalMulai,
-      'tanggal_selesai': tanggalSelesai,
-    });
+  final uri = Uri.parse(
+    '${ApiConfig.products}/$productId/availability',
+  ).replace(queryParameters: {
+    'branch_id': branchId,
+    'tanggal_mulai': tanggalMulai,
+    'tanggal_selesai': tanggalSelesai,
+  });
 
-    final headers = _buildHeaders(token);
-    final response = await http.get(uri, headers: headers);
+  final headers = _buildHeaders(token);
+  final response = await http.get(uri, headers: headers);
 
-    if (response.statusCode == 200) {
-      final data = _tryDecode(response.body);
-      return data;
+  final data = _tryDecode(response.body);
+
+  if (response.statusCode == 200 && data != null) {
+    // Backend menyimpan informasi stok di dalam object product.
+    final product = data['product'];
+
+    if (product is Map<String, dynamic>) {
+      return product;
     }
 
-    // Even on error, try to return some data for UI handling
-    // Some backends return 404 if no stock records
-    if (response.statusCode == 404) {
-      return {'stok_tersedia': 0, 'stok_total': 0, 'stok_disewa': 0};
-    }
-
-    throw Exception('Gagal cek ketersediaan (${response.statusCode})');
+    throw Exception('Format respons ketersediaan tidak valid');
   }
+
+  throw Exception(
+    data?['message'] ??
+        'Gagal cek ketersediaan (${response.statusCode})',
+  );
+}
+
 
   Future<Map<String, dynamic>?> createRental({
     required String branchId,
