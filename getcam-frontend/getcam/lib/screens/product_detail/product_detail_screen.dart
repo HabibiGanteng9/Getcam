@@ -4,6 +4,8 @@ import '../../models/product_model.dart';
 import '../../services/product_service.dart';
 import '../../services/branch_service.dart';
 import '../../config/theme.dart';
+import '../../services/cart_service.dart';
+import '../cart/cart_screen.dart';
 import '../../models/user_model.dart';
 
 class ProductDetailScreen extends StatefulWidget {
@@ -40,7 +42,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   int _jumlah = 1;
 
   // Loading states
-  bool _isLoading = false;
+  final bool _isLoading = false;
 
   // Date formatters
   String _formatDate(DateTime date) {
@@ -297,7 +299,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             child: Text('Batal', style: GoogleFonts.poppins()),
           ),
           ElevatedButton(
-            onPressed: () => _createRental(totalHarga),
+            onPressed: () => _createRental(totalHarga.toDouble()),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.accent,
               foregroundColor: Colors.white,
@@ -310,72 +312,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     );
   }
 
-  Future<void> _createRental(int totalHarga) async {
-    if (_tanggalMulai == null || _tanggalSelesai == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Tanggal sewa belum dipilih'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-      return;
-    }
-
-    setState(() => _isLoading = true);
-
-    try {
-      final response = await _productService.createRental(
-        branchId: _selectedBranchId!,
-        products: [
-          {
-            'product_id': widget.product.id,
-            'jumlah': _jumlah,
-          }
-        ],
-        tanggalMulai: _tanggalMulai!,
-        tanggalSelesai: _tanggalSelesai!,
-      );
-
-      // Close dialog and show payment screen
-      if (!mounted) return;
-      Navigator.pop(context);
-      _showPaymentScreen(response);
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _availabilityError = e.toString();
-        _isLoading = false;
-      });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Gagal membuat penyewaan: $e'),
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } finally {
-      if (mounted) setState(() => _isLoading = false);
-    }
-  }
-
-  void _showPaymentScreen(dynamic rentalResponse) {
-    // In a full implementation, this would have payment method selection
-    // For now, show success and navigate
+  Future<void> _createRental(double totalHarga) async {
+  if (_selectedBranchId == null) {
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'Penyewaan berhasil dibuat! ID: ${rentalResponse['id_rental'] ?? ''}',
-        ),
-        behavior: SnackBarBehavior.floating,
-        duration: const Duration(seconds: 3),
-        action: SnackBarAction(
-          label: 'Lihat Riwayat',
-          onPressed: () {
-            // Navigator.pushReplacementNamed(context, '/rentals');
-          },
-        ),
-      ),
+      const SnackBar(content: Text('Pilih cabang terlebih dahulu')),
     );
+    return;
   }
+
+  CartService.instance.addProduct(
+    widget.product,
+    _selectedBranchId!,
+    quantity: _jumlah,
+  );
+
+  Navigator.pop(context);
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(
+      content: Text('Produk berhasil ditambahkan ke keranjang'),
+    ),
+  );
+
+  Navigator.push(
+    context,
+    MaterialPageRoute(
+      builder: (_) => CartScreen(
+        branchId: _selectedBranchId!,
+      ),
+    ),
+  );
+}
+
 
   @override
   Widget build(BuildContext context) {
