@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../services/cart_service.dart';
 import '../../services/product_service.dart';
+import '../payment/payment_screen.dart';
 
 class CartScreen extends StatefulWidget {
   final String branchId;
@@ -146,34 +147,31 @@ class _CartScreenState extends State<CartScreen> {
 
       if (!mounted) return;
 
-      final rentalId = response?['id_rental'] ??
-          response?['rental_id'] ??
-          response?['id'] ??
-          '-';
+      final rental = response?['rental'];
 
-      _cart.clear();
+final rentalId = (rental?['id_rental'] as num?)?.toInt();
+final totalHarga =
+    (rental?['total_harga'] as num?)?.toDouble();
 
-      setState(() {
-        _isSubmitting = false;
-      });
+if (rentalId == null || totalHarga == null) {
+  throw Exception('Respons penyewaan dari server tidak valid');
+}
 
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) => AlertDialog(
-          title: const Text('Penyewaan Berhasil'),
-          content: Text('ID penyewaan: $rentalId'),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                Navigator.pop(context);
-              },
-              child: const Text('Selesai'),
-            ),
-          ],
-        ),
-      );
+if (!mounted) return;
+
+setState(() {
+  _isSubmitting = false;
+});
+
+Navigator.push(
+  context,
+  MaterialPageRoute(
+    builder: (_) => PaymentScreen(
+      rentalId: rentalId,
+      totalHarga: totalHarga,
+    ),
+  ),
+);
     } catch (error) {
       if (!mounted) return;
 

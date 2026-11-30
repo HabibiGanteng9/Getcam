@@ -44,6 +44,44 @@ class ProductService {
     throw Exception(message);
   }
 
+
+Future<Map<String, dynamic>?> simulatePayment({
+  required int rentalId,
+  required String metodePembayaran,
+}) async {
+  final prefs = await SharedPreferences.getInstance();
+  final token = prefs.getString(_tokenKey);
+
+  final uri = Uri.parse(
+    '${ApiConfig.baseUrl}/rentals/$rentalId/payment',
+  );
+
+  final headers = {
+    ..._buildHeaders(token),
+    'Content-Type': 'application/json',
+  };
+
+  final response = await http.post(
+    uri,
+    headers: headers,
+    body: jsonEncode({
+      'metode_pembayaran': metodePembayaran,
+    }),
+  );
+
+  final data = _tryDecode(response.body);
+
+  if (response.statusCode == 200) {
+    return data;
+  }
+
+  throw Exception(
+    data?['message'] ??
+        'Gagal melakukan pembayaran (${response.statusCode})',
+  );
+}
+
+
   Future<Map<String, dynamic>?> checkProductAvailability({
     required int productId,
     required String branchId,
