@@ -13,10 +13,7 @@ class AppTheme {
   static const Color greyDark = Color(0xFF64748B);
   static const Color white = Colors.white;
   static const Color greyLight = Color(0xFFF8FAFC);
-  static const Color grey = Color(0xFF94A3B8);
-  static const Color greyDark = Color(0xFF64748B);
-  static const Color errorRed = Color(0xFFEF4444);
-  static const Color successGreen = Color(0xFF22C55E);
+
 
   static ThemeData get lightTheme {
     final poppinsTextTheme = GoogleFonts.poppinsTextTheme();

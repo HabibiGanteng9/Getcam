@@ -29,7 +29,7 @@ class ProductService {
 
     if (response.statusCode == 200) {
       final data = _tryDecode(response.body);
-      if (data != null && data['success'] == true && data['products'] is List) {
+      if (data != null && data['products'] is List) {
         return (data['products'] as List)
             .whereType<Map<String, dynamic>>()
             .map(Product.fromJson)
