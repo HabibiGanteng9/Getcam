@@ -202,22 +202,6 @@ class AdminService {
     _ensureSuccess(response, _decode(response), 'Gagal memperbarui cabang');
   }
 
-  /// Menonaktifkan cabang.
-  ///
-  /// `GET /branches` tidak lagi menampilkannya, tetapi panel admin memakai
-  /// `GET /branches/admin/all` sehingga cabang masih bisa diaktifkan kembali
-  /// lewat [updateBranch].
-  Future<void> deactivateBranch(int id) async {
-    final response = await _client
-        .delete(
-          Uri.parse('${ApiConfig.baseUrl}/branches/$id'),
-          headers: await _headers(),
-        )
-        .timeout(const Duration(seconds: 15));
-
-    _ensureSuccess(response, _decode(response), 'Gagal menonaktifkan cabang');
-  }
-
   // ==================== PRODUK ====================
 
   /// Produk di satu cabang, termasuk yang berstatus `inactive`.

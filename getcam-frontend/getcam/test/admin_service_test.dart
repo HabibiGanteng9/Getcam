@@ -651,17 +651,29 @@ void main() {
   });
 
   group('AdminService branch & stock', () {
-    test('deactivateBranch memakai DELETE', () async {
+    test('updateBranch mengirim status yang diminta', () async {
+      late Map<String, dynamic> sentBody;
+
       final service = AdminService(
         client: MockClient((request) async {
-          expect(request.method, 'DELETE');
-          expect(request.url.path, '/api/branches/2');
+          expect(request.method, 'PUT');
+          expect(request.url.path, '/api/branches/9');
+          sentBody = jsonDecode(request.body) as Map<String, dynamic>;
 
-          return jsonResponse({'message': 'Cabang berhasil dinonaktifkan'});
+          return jsonResponse({'message': 'Cabang berhasil diperbarui'});
         }),
       );
 
-      await service.deactivateBranch(2);
+      await service.updateBranch(
+        id: 9,
+        nama: 'GetCam Lama',
+        alamat: 'Jl. Lama No. 9',
+        noHp: '0811000009',
+        status: 'active',
+      );
+
+      expect(sentBody['status'], 'active');
+      expect(sentBody['nama_cabang'], 'GetCam Lama');
     });
 
     test('updateStock mengirim jumlah baru', () async {

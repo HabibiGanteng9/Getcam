@@ -28,6 +28,9 @@ class FakeBackend {
   int returnCalls = 0;
   final List<String> calls = [];
 
+  /// Body `PUT /api/branches/:id` yang diterima, untuk memeriksa status.
+  final List<Map<String, dynamic>> branchUpdates = [];
+
   static final List<Map<String, dynamic>> _branches = [
     {
       'id_branch': 1,
@@ -208,6 +211,11 @@ class FakeBackend {
 
       _users[index] = {..._users[index], 'role': body['role']};
       return _json({'message': 'ok'});
+    }
+
+    if (request.method == 'PUT' && path.startsWith('/api/branches/')) {
+      branchUpdates.add(jsonDecode(request.body) as Map<String, dynamic>);
+      return _json({'message': 'Cabang berhasil diperbarui'});
     }
 
     switch (path) {
@@ -974,6 +982,35 @@ void main() {
       expect(find.text('GetCam Lama'), findsOneWidget);
       expect(find.text('GetCam Depok'), findsNothing);
       expect(find.text('Aktifkan'), findsOneWidget);
+    });
+
+    testWidgets('mengedit cabang nonaktif tidak mengaktifkannya kembali', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 1600);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(wrap(const AdminBranchScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AdminFilterChips),
+          matching: find.text('Nonaktif'),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Edit'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Simpan Perubahan'));
+      await tester.pumpAndSettle();
+
+      // Status lama harus dipertahankan, bukan dipaksa 'active'.
+      expect(backend.branchUpdates, hasLength(1));
+      expect(backend.branchUpdates.single['status'], 'inactive');
     });
   });
 

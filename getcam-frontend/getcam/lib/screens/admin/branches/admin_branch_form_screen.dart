@@ -59,6 +59,8 @@ class _AdminBranchFormScreenState extends State<AdminBranchFormScreen> {
           nama: _namaController.text.trim(),
           alamat: _alamatController.text.trim(),
           noHp: _noHpController.text.trim(),
+          // Jangan mengubah status saat hanya menyunting data cabang.
+          status: widget.branch!.status,
         );
       } else {
         await _service.createBranch(
