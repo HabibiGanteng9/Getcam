@@ -184,7 +184,15 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
                       ),
                     ),
                   ),
-                  StatusBadge.rental(rental.status),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    alignment: WrapAlignment.end,
+                    children: [
+                      StatusBadge.rental(rental.status),
+                      StatusBadge.pembayaran(rental.statusPembayaran),
+                    ],
+                  ),
                 ],
               ),
               const SizedBox(height: 8),

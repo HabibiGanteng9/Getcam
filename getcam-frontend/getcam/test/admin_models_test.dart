@@ -2,8 +2,10 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:getcam/models/admin_product_model.dart';
 import 'package:getcam/models/admin_rental_model.dart';
 import 'package:getcam/models/admin_stats_model.dart';
+import 'package:getcam/models/admin_user_model.dart';
 import 'package:getcam/models/branch_model.dart';
 import 'package:getcam/models/category_model.dart';
+import 'package:getcam/models/rental_detail_model.dart';
 
 void main() {
   group('CategoryModel.fromJson', () {
@@ -272,6 +274,180 @@ void main() {
       );
 
       expect(stats.rentalTerbaru.length, 1);
+    });
+
+    test('menghitung pengguna dan admin', () {
+      final stats = AdminStats.from(
+        products: products(),
+        rentals: rentals(),
+        users: const [
+          AdminUser(
+            id: 2,
+            username: 'habibi',
+            email: 'habibi@gmail.com',
+            role: 'admin',
+            totalRental: 0,
+          ),
+          AdminUser(
+            id: 6,
+            username: 'Jaulbotak',
+            email: 'jaul@gmail.com',
+            role: 'customer',
+            totalRental: 2,
+          ),
+        ],
+      );
+
+      expect(stats.totalPengguna, 2);
+      expect(stats.totalAdmin, 1);
+    });
+
+    test('pengguna default kosong bila tidak diberikan', () {
+      final stats = AdminStats.from(
+        products: products(),
+        rentals: rentals(),
+      );
+
+      expect(stats.totalPengguna, 0);
+      expect(stats.totalAdmin, 0);
+    });
+  });
+
+  group('AdminProduct.fromAdminJson', () {
+    test('memakai agregasi stok dari backend', () {
+      final product = AdminProduct.fromAdminJson({
+        'id_product': 115,
+        'nama_product': 'Aputure Amaran 100d',
+        'harga_sewa': '125000.00',
+        'status': 'active',
+        'id_category': 4,
+        'nama_category': 'Lighting',
+        'total_stok': 7,
+        'jumlah_cabang': 2,
+      });
+
+      expect(product.id, 115);
+      expect(product.nama, 'Aputure Amaran 100d');
+      expect(product.totalStok, 7);
+      expect(product.jumlahCabang, 2);
+      expect(product.aktif, isTrue);
+      expect(product.stocks, isEmpty);
+    });
+
+    test('produk tanpa stok tetap terbaca', () {
+      final product = AdminProduct.fromAdminJson({
+        'id_product': 139,
+        'nama_product': 'Canon EOS R7',
+        'harga_sewa': '400000.00',
+        'status': 'inactive',
+        'total_stok': 0,
+        'jumlah_cabang': 0,
+      });
+
+      expect(product.totalStok, 0);
+      expect(product.jumlahCabang, 0);
+      expect(product.aktif, isFalse);
+      expect(product.categoryName, 'Lainnya');
+    });
+  });
+
+  group('AdminUser', () {
+    test('memetakan field backend', () {
+      final user = AdminUser.fromJson({
+        'id_user': 6,
+        'username': 'Jaulbotak',
+        'email': 'jaul@gmail.com',
+        'no_hp': '081200000006',
+        'alamat': 'Jakarta',
+        'role': 'customer',
+        'created_at': '2026-11-20T03:00:00.000Z',
+        'total_rental': 2,
+      });
+
+      expect(user.id, 6);
+      expect(user.username, 'Jaulbotak');
+      expect(user.isAdmin, isFalse);
+      expect(user.totalRental, 2);
+      expect(user.inisial, 'J');
+    });
+
+    test('aman terhadap field hilang', () {
+      final user = AdminUser.fromJson({});
+
+      expect(user.id, 0);
+      expect(user.username, '-');
+      expect(user.role, 'customer');
+      expect(user.totalRental, 0);
+    });
+
+    test('ringkasan default nol bila data tidak ada', () {
+      final summary = AdminUserSummary.fromJson(null);
+
+      expect(summary.totalRental, 0);
+      expect(summary.totalBelanja, 0);
+      expect(summary.totalDenda, 0);
+    });
+  });
+
+  group('AdminRentalDetail', () {
+    test('menghitung total unit dan memetakan pembayaran', () {
+      final detail = AdminRentalDetail.fromJson({
+        'details': [
+          {
+            'id_detail': 5,
+            'id_product': 115,
+            'nama_product': 'Aputure Amaran 100d',
+            'jumlah': 2,
+            'harga_per_hari': '125000.00',
+            'subtotal': '750000.00',
+          },
+          {
+            'id_detail': 6,
+            'id_product': 200,
+            'nama_product': 'Sony A7 III',
+            'jumlah': 1,
+            'harga_per_hari': '350000.00',
+            'subtotal': '350000.00',
+          },
+        ],
+        'payment': {
+          'id_payment': 3,
+          'metode_pembayaran': 'transfer',
+          'jumlah_bayar': '750000.00',
+          'status': 'success',
+          'tanggal_pembayaran': '2026-11-30T13:31:00.000Z',
+        },
+      });
+
+      expect(detail.items, hasLength(2));
+      expect(detail.totalUnit, 3);
+      expect(detail.payment!.metode, 'transfer');
+      expect(detail.payment!.lunas, isTrue);
+      expect(detail.payment!.labelStatus, 'Lunas');
+    });
+
+    test('tanpa pembayaran menghasilkan null', () {
+      final detail = AdminRentalDetail.fromJson({
+        'details': [],
+        'payment': null,
+      });
+
+      expect(detail.items, isEmpty);
+      expect(detail.payment, isNull);
+      expect(detail.totalUnit, 0);
+    });
+
+    test('label status pembayaran mengikuti enum backend', () {
+      RentalPayment build(String status) => RentalPayment(
+            id: 1,
+            jumlahBayar: 0,
+            status: status,
+          );
+
+      expect(build('success').labelStatus, 'Lunas');
+      expect(build('pending').labelStatus, 'Menunggu Pembayaran');
+      expect(build('failed').labelStatus, 'Gagal');
+      expect(build('pending').lunas, isFalse);
     });
   });
 }

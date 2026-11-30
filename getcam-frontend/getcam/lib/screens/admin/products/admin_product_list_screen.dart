@@ -14,10 +14,10 @@ import '../../../widgets/admin/admin_state_view.dart';
 import '../../../widgets/admin/status_badge.dart';
 import 'admin_product_form_screen.dart';
 
-/// Daftar seluruh produk lintas cabang.
+/// Daftar seluruh produk lintas cabang dari `GET /api/products/admin/all`.
 ///
-/// Backend tidak punya endpoint daftar produk global, sehingga data
-/// digabungkan dari `GET /branches/:id/products` untuk setiap cabang.
+/// Endpoint ini sudah menyertakan produk nonaktif, produk berstok 0, dan
+/// produk yang belum punya baris `product_stocks` sama sekali.
 class AdminProductListScreen extends StatefulWidget {
   const AdminProductListScreen({super.key});
 
@@ -188,10 +188,8 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
         children: [
           AdminPageHeader(
             title: 'Manajemen Produk',
-            subtitle: '${_products.length} produk dari ${_branches.length} cabang',
+            subtitle: '${_products.length} produk · ${_branches.length} cabang aktif',
           ),
-          const SizedBox(height: 12),
-          _buildScopeNote(),
           const SizedBox(height: 16),
           AdminSearchField(
             hint: 'Cari nama atau kategori produk',
@@ -228,40 +226,6 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
             )
           else
             ...filtered.map(_buildProductCard),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildScopeNote() {
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
-      ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 16,
-            color: AppTheme.accent,
-          ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Text(
-              'Daftar ini digabungkan dari produk tiap cabang. Produk yang '
-              'belum punya stok di cabang mana pun tidak dapat ditampilkan '
-              'karena backend belum menyediakan daftar produk global.',
-              style: GoogleFonts.poppins(
-                fontSize: 9.5,
-                height: 1.5,
-                color: const Color(0xFF1E40AF),
-              ),
-            ),
-          ),
         ],
       ),
     );

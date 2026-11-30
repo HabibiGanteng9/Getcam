@@ -7,11 +7,16 @@ import '../../../models/branch_stock_model.dart';
 import '../../../services/admin_service.dart';
 import '../../../widgets/admin/admin_confirm_dialog.dart';
 import '../../../widgets/admin/admin_page_header.dart';
+import '../../../widgets/admin/admin_search_field.dart';
 import '../../../widgets/admin/admin_state_view.dart';
+import '../../../widgets/admin/status_badge.dart';
 import 'admin_branch_form_screen.dart';
 import 'admin_branch_stock_screen.dart';
 
 /// Daftar cabang beserta akses ke pengelolaan stok per cabang.
+///
+/// Memakai `GET /api/branches/admin/all` sehingga cabang nonaktif tetap
+/// terlihat dan bisa diaktifkan kembali.
 class AdminBranchScreen extends StatefulWidget {
   const AdminBranchScreen({super.key});
 
@@ -29,6 +34,8 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
   bool _isLoading = true;
   String? _error;
 
+  String _statusFilter = 'active';
+
   @override
   void initState() {
     super.initState();
@@ -45,7 +52,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
 
     try {
       final results = await Future.wait([
-        _service.getBranches(),
+        _service.getAllBranches(),
         _service.getStocks(),
       ]);
 
@@ -80,6 +87,17 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     }
   }
 
+  List<BranchModel> get _filtered {
+    switch (_statusFilter) {
+      case 'active':
+        return _branches.where((branch) => branch.aktif).toList();
+      case 'inactive':
+        return _branches.where((branch) => !branch.aktif).toList();
+      default:
+        return _branches;
+    }
+  }
+
   Future<void> _openForm({BranchModel? branch}) async {
     final saved = await Navigator.push<bool>(
       context,
@@ -91,30 +109,41 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     if (saved == true) await _load();
   }
 
-  Future<void> _deactivate(BranchModel branch) async {
+  Future<void> _setStatus(BranchModel branch, {required bool aktif}) async {
     final confirmed = await AdminConfirmDialog.show(
       context,
-      title: 'Nonaktifkan Cabang?',
-      message:
-          'Cabang "${branch.nama}" akan dinonaktifkan dan tidak muncul lagi '
-          'di aplikasi customer.',
-      confirmLabel: 'Nonaktifkan',
-      destructive: true,
-      note: 'Backend tidak menyediakan cara mengaktifkan kembali cabang dari '
-          'aplikasi. Cabang juga akan hilang dari daftar ini setelah '
-          'dinonaktifkan.',
+      title: aktif ? 'Aktifkan Cabang?' : 'Nonaktifkan Cabang?',
+      message: aktif
+          ? 'Cabang "${branch.nama}" akan aktif kembali dan muncul di '
+              'aplikasi customer.'
+          : 'Cabang "${branch.nama}" akan dinonaktifkan dan tidak muncul lagi '
+              'di aplikasi customer.',
+      confirmLabel: aktif ? 'Aktifkan' : 'Nonaktifkan',
+      destructive: !aktif,
+      note: aktif
+          ? null
+          : 'Data stok dan riwayat penyewaan cabang tetap tersimpan. Cabang '
+              'tetap terlihat di panel admin dan dapat diaktifkan kembali.',
     );
 
     if (!confirmed || !mounted) return;
 
     try {
-      await _service.deactivateBranch(branch.id);
+      await _service.updateBranch(
+        id: branch.id,
+        nama: branch.nama,
+        alamat: branch.alamat,
+        noHp: branch.noHp,
+        status: aktif ? 'active' : 'inactive',
+      );
+
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Cabang "${branch.nama}" berhasil dinonaktifkan',
+            'Cabang "${branch.nama}" berhasil '
+            '${aktif ? 'diaktifkan' : 'dinonaktifkan'}',
             style: GoogleFonts.poppins(fontSize: 12),
           ),
           behavior: SnackBarBehavior.floating,
@@ -168,6 +197,9 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
   }
 
   Widget _buildContent() {
+    final filtered = _filtered;
+    final jumlahAktif = _branches.where((branch) => branch.aktif).length;
+
     return RefreshIndicator(
       color: AppTheme.accent,
       onRefresh: _load,
@@ -177,10 +209,37 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
         children: [
           AdminPageHeader(
             title: 'Cabang & Stok',
-            subtitle: '${_branches.length} cabang aktif',
+            subtitle:
+                '$jumlahAktif aktif · ${_branches.length - jumlahAktif} nonaktif',
+          ),
+          const SizedBox(height: 14),
+          AdminFilterChips(
+            options: const ['active', 'inactive', 'semua'],
+            selected: _statusFilter,
+            onSelected: (value) => setState(() => _statusFilter = value),
+            labelBuilder: (value) => switch (value) {
+              'active' => 'Aktif',
+              'inactive' => 'Nonaktif',
+              _ => 'Semua',
+            },
           ),
           const SizedBox(height: 16),
-          ..._branches.map(_buildBranchCard),
+          if (filtered.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 40),
+              child: Text(
+                _statusFilter == 'inactive'
+                    ? 'Tidak ada cabang nonaktif.'
+                    : 'Belum ada cabang pada filter ini.',
+                textAlign: TextAlign.center,
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppTheme.greyDark,
+                ),
+              ),
+            )
+          else
+            ...filtered.map(_buildBranchCard),
           const SizedBox(height: 12),
           _buildNote(),
         ],
@@ -210,13 +269,14 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: AppTheme.accent.withValues(alpha: 0.1),
+                    color: (branch.aktif ? AppTheme.accent : AppTheme.grey)
+                        .withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(
+                  child: Icon(
                     Icons.storefront_outlined,
                     size: 20,
-                    color: AppTheme.accent,
+                    color: branch.aktif ? AppTheme.accent : AppTheme.grey,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -226,6 +286,8 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                     children: [
                       Text(
                         branch.nama,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 13,
                           fontWeight: FontWeight.w600,
@@ -245,6 +307,8 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                     ],
                   ),
                 ),
+                const SizedBox(width: 8),
+                StatusBadge.aktif(branch.status),
               ],
             ),
             const SizedBox(height: 10),
@@ -256,52 +320,76 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
               ),
             ),
             const Divider(height: 22),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 _buildChip('$produk produk'),
-                const SizedBox(width: 8),
                 _buildChip('$stok unit'),
-                const Spacer(),
-                IconButton(
-                  tooltip: 'Kelola stok',
-                  onPressed: () async {
-                    await Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AdminBranchStockScreen(
-                          branch: branch,
+                if (branch.aktif)
+                  TextButton.icon(
+                    onPressed: () async {
+                      await Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => AdminBranchStockScreen(
+                            branch: branch,
+                          ),
                         ),
-                      ),
-                    );
+                      );
 
-                    if (mounted) await _load();
-                  },
-                  icon: const Icon(
-                    Icons.warehouse_outlined,
-                    size: 18,
-                    color: AppTheme.accent,
+                      if (mounted) await _load();
+                    },
+                    icon: const Icon(Icons.warehouse_outlined, size: 16),
+                    label: Text(
+                      'Kelola Stok',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppTheme.accent,
+                      visualDensity: VisualDensity.compact,
+                    ),
                   ),
-                  visualDensity: VisualDensity.compact,
-                ),
-                IconButton(
-                  tooltip: 'Edit cabang',
+                TextButton.icon(
                   onPressed: () => _openForm(branch: branch),
-                  icon: const Icon(
-                    Icons.edit_outlined,
-                    size: 18,
-                    color: AppTheme.greyDark,
+                  icon: const Icon(Icons.edit_outlined, size: 16),
+                  label: Text(
+                    'Edit',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
-                  visualDensity: VisualDensity.compact,
+                  style: TextButton.styleFrom(
+                    foregroundColor: AppTheme.greyDark,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
-                IconButton(
-                  tooltip: 'Nonaktifkan cabang',
-                  onPressed: () => _deactivate(branch),
-                  icon: const Icon(
-                    Icons.power_settings_new_rounded,
-                    size: 18,
-                    color: AppTheme.errorRed,
+                TextButton.icon(
+                  onPressed: () => _setStatus(branch, aktif: !branch.aktif),
+                  icon: Icon(
+                    branch.aktif
+                        ? Icons.power_settings_new_rounded
+                        : Icons.restart_alt_rounded,
+                    size: 16,
                   ),
-                  visualDensity: VisualDensity.compact,
+                  label: Text(
+                    branch.aktif ? 'Nonaktifkan' : 'Aktifkan',
+                    style: GoogleFonts.poppins(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: TextButton.styleFrom(
+                    foregroundColor: branch.aktif
+                        ? AppTheme.errorRed
+                        : AppTheme.successGreen,
+                    visualDensity: VisualDensity.compact,
+                  ),
                 ),
               ],
             ),
@@ -348,9 +436,9 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Daftar ini hanya menampilkan cabang berstatus aktif. '
-              'Cabang yang dinonaktifkan tidak dapat ditampilkan atau '
-              'diaktifkan kembali karena keterbatasan endpoint backend.',
+              'Cabang nonaktif tidak muncul di aplikasi customer, tetapi tetap '
+              'terlihat di sini dan bisa diaktifkan kembali. Riwayat '
+              'penyewaan dan stoknya tidak dihapus.',
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 height: 1.5,

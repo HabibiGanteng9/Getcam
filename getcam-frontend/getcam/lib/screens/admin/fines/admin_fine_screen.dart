@@ -13,8 +13,8 @@ import '../rentals/admin_rental_detail_screen.dart';
 /// Daftar penyewaan yang memiliki denda.
 ///
 /// Nominal denda berasal dari kolom `denda` yang dihitung backend saat
-/// pengembalian diproses. Status pembayaran denda belum tersedia karena
-/// tabel `payments` tidak diekspos oleh endpoint mana pun.
+/// pengembalian diproses. Status pembayaran diambil dari `LEFT JOIN payments`
+/// pada `GET /api/rentals/admin/all`.
 class AdminFineScreen extends StatefulWidget {
   const AdminFineScreen({super.key});
 
@@ -274,6 +274,20 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                   color: AppTheme.greyDark,
                 ),
               ),
+              if (!rental.belumAdaPembayaran) ...[
+                const SizedBox(height: 3),
+                Text(
+                  '${rental.labelPembayaran}'
+                  '${rental.metodePembayaran == null ? '' : ' · ${rental.metodePembayaran}'}'
+                  '${rental.jumlahBayar == null ? '' : ' · ${Formatters.rupiah(rental.jumlahBayar)}'}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 10,
+                    color: AppTheme.greyDark,
+                  ),
+                ),
+              ],
               const SizedBox(height: 10),
               Wrap(
                 spacing: 8,
@@ -281,39 +295,12 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusBadge.rental(rental.status),
-                  _buildPaymentStatusUnavailable(),
+                  StatusBadge.pembayaran(rental.statusPembayaran),
                 ],
               ),
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildPaymentStatusUnavailable() {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.lock_outline_rounded,
-            size: 11,
-            color: AppTheme.greyDark,
-          ),
-          const SizedBox(width: 4),
-          Text(
-            'Status bayar belum tersedia',
-            style: GoogleFonts.poppins(
-              fontSize: 9,
-              color: AppTheme.greyDark,
-            ),
-          ),
-        ],
       ),
     );
   }

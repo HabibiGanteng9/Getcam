@@ -134,108 +134,333 @@ void main() {
   });
 
   group('AdminService.getAllProducts', () {
-    test('menggabungkan produk dari semua cabang', () async {
+    test('memakai satu request ke /api/products/admin/all', () async {
+      final calls = <String>[];
+
       final service = AdminService(
         client: MockClient((request) async {
-          final path = request.url.path;
+          calls.add(request.url.path);
 
-          if (path == '/api/branches') {
-            return jsonResponse({
-              'message': 'ok',
-              'branches': [
-                {
-                  'id_branch': 1,
-                  'nama_cabang': 'GetCam Depok',
-                  'alamat': 'Jl. A',
-                  'no_hp': '0811',
-                },
-                {
-                  'id_branch': 3,
-                  'nama_cabang': 'GetCam Bogor',
-                  'alamat': 'Jl. B',
-                  'no_hp': '0812',
-                },
-              ],
-            });
-          }
+          expect(request.url.path, '/api/products/admin/all');
 
-          if (path == '/api/branches/1/products') {
-            return jsonResponse({
-              'message': 'ok',
-              'products': [
-                {
-                  'id_product': 115,
-                  'nama_product': 'Aputure 100d',
-                  'harga_sewa': '125000.00',
-                  'status': 'active',
-                  'id_category': 4,
-                  'nama_category': 'Lighting',
-                  'id_stock': 69,
-                  'stok': 2,
-                },
-              ],
-            });
-          }
-
-          if (path == '/api/branches/3/products') {
-            return jsonResponse({
-              'message': 'ok',
-              'products': [
-                {
-                  'id_product': 115,
-                  'nama_product': 'Aputure 100d',
-                  'harga_sewa': '125000.00',
-                  'status': 'active',
-                  'id_category': 4,
-                  'nama_category': 'Lighting',
-                  'id_stock': 70,
-                  'stok': 5,
-                },
-                {
-                  'id_product': 200,
-                  'nama_product': 'Sony A7 III',
-                  'harga_sewa': '350000.00',
-                  'status': 'inactive',
-                  'id_category': 1,
-                  'nama_category': 'Kamera',
-                  'id_stock': 71,
-                  'stok': 1,
-                },
-              ],
-            });
-          }
-
-          fail('Endpoint tidak terduga: $path');
+          return jsonResponse({
+            'message': 'ok',
+            'products': [
+              {
+                'id_product': 115,
+                'nama_product': 'Aputure 100d',
+                'harga_sewa': '125000.00',
+                'status': 'active',
+                'id_category': 4,
+                'nama_category': 'Lighting',
+                'total_stok': 7,
+                'jumlah_cabang': 2,
+              },
+              {
+                'id_product': 139,
+                'nama_product': 'Canon EOS R7',
+                'harga_sewa': '400000.00',
+                'status': 'inactive',
+                'id_category': 1,
+                'nama_category': 'Kamera',
+                'total_stok': 0,
+                'jumlah_cabang': 0,
+              },
+            ],
+          });
         }),
       );
 
       final products = await service.getAllProducts();
 
+      expect(calls, ['/api/products/admin/all']);
       expect(products, hasLength(2));
 
       final aputure = products.firstWhere((p) => p.id == 115);
       expect(aputure.totalStok, 7);
       expect(aputure.jumlahCabang, 2);
+      expect(aputure.aktif, isTrue);
 
-      final sony = products.firstWhere((p) => p.id == 200);
-      expect(sony.aktif, isFalse);
+      final canon = products.firstWhere((p) => p.id == 139);
+      expect(canon.totalStok, 0);
+      expect(canon.jumlahCabang, 0);
+      expect(canon.aktif, isFalse);
     });
 
-    test('tidak memanggil endpoint produk bila tidak ada cabang', () async {
-      var branchProductsCalls = 0;
-
+    test('mengembalikan daftar kosong tanpa error', () async {
       final service = AdminService(
         client: MockClient((request) async {
-          if (request.url.path == '/api/branches') {
-            return jsonResponse({'message': 'ok', 'branches': []});
-          }
-          branchProductsCalls++;
           return jsonResponse({'message': 'ok', 'products': []});
         }),
       );
 
       expect(await service.getAllProducts(), isEmpty);
-      expect(branchProductsCalls, 0);
+    });
+  });
+
+  group('AdminService.getAllBranches', () {
+    test('memakai endpoint admin dan memetakan status', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/branches/admin/all');
+
+          return jsonResponse({
+            'message': 'ok',
+            'branches': [
+              {
+                'id_branch': 1,
+                'nama_cabang': 'GetCam Depok',
+                'alamat': 'Jl. A',
+                'no_hp': '0811',
+                'status': 'active',
+              },
+              {
+                'id_branch': 9,
+                'nama_cabang': 'GetCam Lama',
+                'alamat': 'Jl. Lama',
+                'no_hp': '0819',
+                'status': 'inactive',
+              },
+            ],
+          });
+        }),
+      );
+
+      final branches = await service.getAllBranches();
+
+      expect(branches, hasLength(2));
+      expect(branches.first.aktif, isTrue);
+      expect(branches.last.aktif, isFalse);
+      expect(branches.last.status, 'inactive');
+    });
+  });
+
+  group('AdminService CRUD kategori', () {
+    test('createCategory mengirim nama dan deskripsi', () async {
+      late Map<String, dynamic> body;
+
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.method, 'POST');
+          expect(request.url.path, '/api/categories');
+          body = jsonDecode(request.body) as Map<String, dynamic>;
+
+          return jsonResponse({
+            'message': 'ok',
+            'category': {'id_category': 11, 'nama_category': 'Tripod'},
+          }, status: 201);
+        }),
+      );
+
+      await service.createCategory(nama: 'Tripod', deskripsi: 'Kaki tiga');
+
+      expect(body['nama_category'], 'Tripod');
+      expect(body['deskripsi'], 'Kaki tiga');
+    });
+
+    test('createCategory meneruskan pesan 409 dari backend', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          return jsonResponse(
+            {'message': 'Kategori sudah ada'},
+            status: 409,
+          );
+        }),
+      );
+
+      expect(
+        () => service.createCategory(nama: 'Kamera'),
+        throwsA(
+          predicate(
+            (e) => e.toString().contains('Kategori sudah ada'),
+          ),
+        ),
+      );
+    });
+
+    test('deleteCategory memanggil DELETE dengan id', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.method, 'DELETE');
+          expect(request.url.path, '/api/categories/7');
+
+          return jsonResponse({'message': 'ok'});
+        }),
+      );
+
+      await service.deleteCategory(7);
+    });
+
+    test('deleteCategory meneruskan pesan 409 saat kategori dipakai', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          return jsonResponse(
+            {'message': 'Kategori masih dipakai oleh 2 produk'},
+            status: 409,
+          );
+        }),
+      );
+
+      expect(
+        () => service.deleteCategory(1),
+        throwsA(
+          predicate(
+            (e) => e.toString().contains('masih dipakai'),
+          ),
+        ),
+      );
+    });
+  });
+
+  group('AdminService pengguna', () {
+    test('getUsers memetakan daftar akun', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/users');
+
+          return jsonResponse({
+            'message': 'ok',
+            'users': [
+              {
+                'id_user': 2,
+                'username': 'habibi',
+                'email': 'habibi@gmail.com',
+                'role': 'admin',
+                'total_rental': 0,
+              },
+              {
+                'id_user': 6,
+                'username': 'Jaulbotak',
+                'email': 'jaul@gmail.com',
+                'role': 'customer',
+                'total_rental': 2,
+              },
+            ],
+          });
+        }),
+      );
+
+      final users = await service.getUsers();
+
+      expect(users, hasLength(2));
+      expect(users.first.isAdmin, isTrue);
+      expect(users.last.isAdmin, isFalse);
+      expect(users.last.totalRental, 2);
+    });
+
+    test('getUserDetail memetakan ringkasan penyewaan', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/users/6');
+
+          return jsonResponse({
+            'message': 'ok',
+            'user': {
+              'id_user': 6,
+              'username': 'Jaulbotak',
+              'email': 'jaul@gmail.com',
+              'role': 'customer',
+            },
+            'ringkasan': {
+              'total_rental': 2,
+              'total_belanja': '850000.00',
+              'total_denda': '50000.00',
+              'rental_aktif': 1,
+              'rental_selesai': 1,
+            },
+          });
+        }),
+      );
+
+      final detail = await service.getUserDetail(6);
+
+      expect(detail.user.username, 'Jaulbotak');
+      expect(detail.ringkasan.totalRental, 2);
+      expect(detail.ringkasan.totalBelanja, 850000);
+      expect(detail.ringkasan.totalDenda, 50000);
+    });
+
+    test('updateUserRole mengirim role baru', () async {
+      late Map<String, dynamic> body;
+
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.method, 'PUT');
+          expect(request.url.path, '/api/users/6/role');
+          body = jsonDecode(request.body) as Map<String, dynamic>;
+
+          return jsonResponse({'message': 'ok'});
+        }),
+      );
+
+      await service.updateUserRole(id: 6, role: 'admin');
+
+      expect(body['role'], 'admin');
+    });
+  });
+
+  group('AdminService.getRentalDetail', () {
+    test('memetakan rincian barang dan pembayaran', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          expect(request.url.path, '/api/rentals/admin/3');
+
+          return jsonResponse({
+            'message': 'ok',
+            'rental': {
+              'id_rental': 3,
+              'username': 'Jaulbotak',
+              'nama_cabang': 'GetCam Depok',
+              'status': 'paid',
+            },
+            'details': [
+              {
+                'id_detail': 5,
+                'id_product': 115,
+                'nama_product': 'Aputure Amaran 100d',
+                'jumlah': 2,
+                'harga_per_hari': '125000.00',
+                'subtotal': '750000.00',
+              },
+            ],
+            'payment': {
+              'id_payment': 3,
+              'metode_pembayaran': 'transfer',
+              'jumlah_bayar': '750000.00',
+              'status': 'success',
+              'tanggal_pembayaran': '2026-11-30T13:31:00.000Z',
+            },
+          });
+        }),
+      );
+
+      final detail = await service.getRentalDetail(3);
+
+      expect(detail.items, hasLength(1));
+      expect(detail.items.first.namaProduct, 'Aputure Amaran 100d');
+      expect(detail.items.first.subtotal, 750000);
+      expect(detail.totalUnit, 2);
+      expect(detail.payment, isNotNull);
+      expect(detail.payment!.metode, 'transfer');
+      expect(detail.payment!.status, 'success');
+    });
+
+    test('mendukung penyewaan tanpa pembayaran', () async {
+      final service = AdminService(
+        client: MockClient((request) async {
+          return jsonResponse({
+            'message': 'ok',
+            'rental': {'id_rental': 9, 'status': 'pending'},
+            'details': [],
+            'payment': null,
+          });
+        }),
+      );
+
+      final detail = await service.getRentalDetail(9);
+
+      expect(detail.items, isEmpty);
+      expect(detail.payment, isNull);
     });
   });
 

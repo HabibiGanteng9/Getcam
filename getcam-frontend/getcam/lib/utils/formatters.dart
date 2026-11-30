@@ -180,4 +180,33 @@ class Formatters {
         ? AppTheme.successGreen
         : AppTheme.greyDark;
   }
+
+  // ==================== STATUS PEMBAYARAN ====================
+
+  /// Status tabel `payments`: `pending`, `success`, `failed`.
+  static String statusPembayaran(String? status) {
+    switch ((status ?? '').toLowerCase()) {
+      case 'success':
+        return 'Lunas';
+      case 'pending':
+        return 'Menunggu Pembayaran';
+      case 'failed':
+        return 'Gagal';
+      default:
+        return status == null || status.isEmpty ? 'Belum Dibayar' : status;
+    }
+  }
+
+  static Color statusPembayaranColor(String? status) {
+    switch ((status ?? '').toLowerCase()) {
+      case 'success':
+        return AppTheme.successGreen;
+      case 'pending':
+        return const Color(0xFFF59E0B);
+      case 'failed':
+        return AppTheme.errorRed;
+      default:
+        return AppTheme.greyDark;
+    }
+  }
 }

@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../../config/theme.dart';
 import '../../../models/admin_rental_model.dart';
+import '../../../models/rental_detail_model.dart';
 import '../../../services/admin_service.dart';
 import '../../../utils/formatters.dart';
 import '../../../widgets/admin/admin_confirm_dialog.dart';
@@ -11,9 +12,9 @@ import '../../../widgets/admin/status_badge.dart';
 
 /// Detail satu penyewaan beserta aksi pengembalian.
 ///
-/// Detail barang tidak dapat diambil dari backend: `GET /rentals/:id`
-/// hanya mengembalikan data milik user yang login, sehingga admin
-/// mendapat 404. Halaman ini memakai data dari `GET /rentals/admin/all`.
+/// Rincian barang dan pembayaran diambil dari `GET /api/rentals/admin/:id`
+/// (khusus admin). Data ringkas dari daftar dipakai agar halaman langsung
+/// terisi sebelum detail selesai dimuat.
 class AdminRentalDetailScreen extends StatefulWidget {
   final AdminRental rental;
 
@@ -30,7 +31,44 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
   bool _isProcessing = false;
   Map<String, dynamic>? _hasilPengembalian;
 
+  AdminRentalDetail? _detail;
+  bool _isLoadingDetail = true;
+  String? _detailError;
+
   AdminRental get _rental => widget.rental;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadDetail();
+  }
+
+  Future<void> _loadDetail() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoadingDetail = true;
+      _detailError = null;
+    });
+
+    try {
+      final detail = await _service.getRentalDetail(_rental.id);
+
+      if (!mounted) return;
+
+      setState(() {
+        _detail = detail;
+        _isLoadingDetail = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _detailError = e.toString().replaceFirst('Exception: ', '');
+        _isLoadingDetail = false;
+      });
+    }
+  }
 
   Future<void> _processReturn() async {
     if (_isProcessing) return;
@@ -60,6 +98,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
       });
 
       await _showResultDialog(result);
+      await _loadDetail();
     } catch (e) {
       if (!mounted) return;
 
@@ -220,12 +259,15 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
           const SizedBox(height: 16),
           _buildInfoCard(),
           const SizedBox(height: 16),
+          _buildItemsSection(),
+          const SizedBox(height: 16),
+          _buildPaymentSection(),
+          const SizedBox(height: 16),
           if (_hasilPengembalian != null) ...[
             _buildReturnResultCard(),
             const SizedBox(height: 16),
           ],
-          _buildLimitationNote(),
-          const SizedBox(height: 20),
+          const SizedBox(height: 4),
           if (_rental.bisaDikembalikan && !sudahDiproses)
             SizedBox(
               height: 50,
@@ -492,37 +534,212 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     );
   }
 
-  Widget _buildLimitationNote() {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
-      ),
+  Widget _buildItemsSection() {
+    return _buildSectionCard(
+      title: 'Rincian Barang',
+      trailing: _detail == null
+          ? null
+          : Text(
+              '${_detail!.totalUnit} unit',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                fontWeight: FontWeight.w600,
+                color: AppTheme.greyDark,
+              ),
+            ),
+      child: _isLoadingDetail
+          ? const Padding(
+              padding: EdgeInsets.symmetric(vertical: 20),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          : _detailError != null
+              ? _buildSectionError(_detailError!)
+              : _detail == null || _detail!.items.isEmpty
+                  ? Text(
+                      'Tidak ada rincian barang yang tercatat.',
+                      style: GoogleFonts.poppins(
+                        fontSize: 11,
+                        color: AppTheme.greyDark,
+                      ),
+                    )
+                  : Column(
+                      children: [
+                        ..._detail!.items.map(_buildItemRow),
+                        const Divider(height: 22),
+                        _buildInfoRow(
+                          'Subtotal Barang',
+                          Formatters.rupiah(
+                            _detail!.items.fold<double>(
+                              0,
+                              (total, item) => total + item.subtotal,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+    );
+  }
+
+  Widget _buildItemRow(RentalDetailItem item) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 7),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(
-            Icons.info_outline_rounded,
-            size: 18,
-            color: AppTheme.accent,
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFF1F5F9),
+              borderRadius: BorderRadius.circular(9),
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: item.fotoProduct != null && item.fotoProduct!.isNotEmpty
+                ? Image.network(
+                    item.fotoProduct!,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => const Icon(
+                      Icons.image_not_supported_outlined,
+                      size: 16,
+                      color: AppTheme.grey,
+                    ),
+                  )
+                : const Icon(
+                    Icons.inventory_2_outlined,
+                    size: 16,
+                    color: AppTheme.grey,
+                  ),
           ),
           const SizedBox(width: 10),
           Expanded(
-            child: Text(
-              'Rincian barang dan status pembayaran belum dapat ditampilkan: '
-              'backend belum menyediakan detail penyewaan untuk admin maupun '
-              'data pembayaran.',
-              style: GoogleFonts.poppins(
-                fontSize: 10,
-                height: 1.5,
-                color: const Color(0xFF1E40AF),
-              ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  item.namaProduct,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: GoogleFonts.poppins(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${item.jumlah} × ${Formatters.rupiah(item.hargaPerHari)} / hari',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9,
+                    color: AppTheme.greyDark,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            Formatters.rupiah(item.subtotal),
+            style: GoogleFonts.poppins(
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primary,
             ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPaymentSection() {
+    final payment = _detail?.payment ?? _rental.pembayaran;
+
+    return _buildSectionCard(
+      title: 'Pembayaran',
+      trailing: payment == null
+          ? null
+          : StatusBadge.pembayaran(payment.status),
+      child: payment == null
+          ? Text(
+              'Belum ada pembayaran tercatat untuk penyewaan ini.',
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppTheme.greyDark,
+              ),
+            )
+          : Column(
+              children: [
+                _buildInfoRow('Metode', payment.metode ?? '-'),
+                _buildInfoRow(
+                  'Jumlah Dibayar',
+                  Formatters.rupiah(payment.jumlahBayar),
+                ),
+                _buildInfoRow(
+                  'Tanggal Bayar',
+                  Formatters.tanggalWaktu(payment.tanggalPembayaran),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _buildSectionCard({
+    required String title,
+    required Widget child,
+    Widget? trailing,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  title,
+                  style: GoogleFonts.poppins(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.primary,
+                  ),
+                ),
+              ),
+              ?trailing,
+            ],
+          ),
+          const Divider(height: 22),
+          child,
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSectionError(String message) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          message,
+          style: GoogleFonts.poppins(
+            fontSize: 11,
+            color: AppTheme.errorRed,
+          ),
+        ),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          onPressed: _loadDetail,
+          icon: const Icon(Icons.refresh_rounded, size: 16),
+          label: Text(
+            'Coba Lagi',
+            style: GoogleFonts.poppins(fontSize: 11),
+          ),
+        ),
+      ],
     );
   }
 

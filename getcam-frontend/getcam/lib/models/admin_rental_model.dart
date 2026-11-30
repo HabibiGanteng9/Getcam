@@ -1,4 +1,5 @@
 import '../utils/formatters.dart';
+import 'rental_detail_model.dart';
 
 /// Penyewaan versi admin dari `GET /api/rentals/admin/all`.
 class AdminRental {
@@ -14,6 +15,12 @@ class AdminRental {
   final String status;
   final String? createdAt;
 
+  /// Data pembayaran dari `LEFT JOIN payments` (null bila belum ada baris).
+  final String? metodePembayaran;
+  final double? jumlahBayar;
+  final String? statusPembayaran;
+  final String? tanggalPembayaran;
+
   const AdminRental({
     required this.id,
     required this.username,
@@ -26,13 +33,18 @@ class AdminRental {
     required this.denda,
     required this.status,
     this.createdAt,
+    this.metodePembayaran,
+    this.jumlahBayar,
+    this.statusPembayaran,
+    this.tanggalPembayaran,
   });
 
   factory AdminRental.fromJson(Map<String, dynamic> json) {
+    final metode = json['metode_pembayaran']?.toString();
+    final statusBayar = json['status_pembayaran']?.toString();
+
     return AdminRental(
-      id: json['id_rental'] is num
-          ? (json['id_rental'] as num).toInt()
-          : int.tryParse(json['id_rental']?.toString() ?? '') ?? 0,
+      id: Formatters.toInt(json['id_rental']),
       username: json['username']?.toString() ?? '-',
       email: json['email']?.toString() ?? '-',
       namaCabang: json['nama_cabang']?.toString() ?? '-',
@@ -43,6 +55,12 @@ class AdminRental {
       denda: Formatters.toDouble(json['denda']),
       status: json['status']?.toString() ?? '-',
       createdAt: json['created_at']?.toString(),
+      metodePembayaran: metode,
+      jumlahBayar: json['jumlah_bayar'] == null
+          ? null
+          : Formatters.toDouble(json['jumlah_bayar']),
+      statusPembayaran: statusBayar,
+      tanggalPembayaran: json['tanggal_pembayaran']?.toString(),
     );
   }
 
@@ -52,6 +70,27 @@ class AdminRental {
   }
 
   bool get selesai => status.toLowerCase() == 'completed';
+
+  /// Belum ada baris pembayaran sama sekali.
+  bool get belumAdaPembayaran => statusPembayaran == null;
+
+  /// Pembayaran berhasil menurut tabel `payments`.
+  bool get lunas => statusPembayaran?.toLowerCase() == 'success';
+
+  String get labelPembayaran {
+    if (belumAdaPembayaran) return 'Belum Dibayar';
+
+    switch (statusPembayaran!.toLowerCase()) {
+      case 'success':
+        return 'Lunas';
+      case 'pending':
+        return 'Menunggu Pembayaran';
+      case 'failed':
+        return 'Gagal';
+      default:
+        return statusPembayaran!;
+    }
+  }
 
   /// Keterlambatan berjalan (belum dikembalikan) dihitung terhadap hari ini.
   int get hariTerlambat {
@@ -66,5 +105,18 @@ class AdminRental {
     final akhir = DateTime.tryParse(tanggalSelesai ?? '');
     if (mulai == null || akhir == null) return 0;
     return Formatters.durasiHari(mulai.toLocal(), akhir.toLocal());
+  }
+
+  /// Ringkasan pembayaran untuk ditampilkan di detail.
+  RentalPayment? get pembayaran {
+    if (belumAdaPembayaran) return null;
+
+    return RentalPayment(
+      id: 0,
+      metode: metodePembayaran,
+      jumlahBayar: jumlahBayar ?? 0,
+      status: statusPembayaran!,
+      tanggalPembayaran: tanggalPembayaran,
+    );
   }
 }

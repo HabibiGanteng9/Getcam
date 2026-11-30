@@ -30,6 +30,14 @@ class StatusBadge extends StatelessWidget {
     );
   }
 
+  /// Badge untuk status pembayaran (`success`, `pending`, `failed`).
+  factory StatusBadge.pembayaran(String? status) {
+    return StatusBadge(
+      label: Formatters.statusPembayaran(status),
+      color: Formatters.statusPembayaranColor(status),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Container(

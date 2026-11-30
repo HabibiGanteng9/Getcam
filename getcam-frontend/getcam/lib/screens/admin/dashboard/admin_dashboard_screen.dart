@@ -5,6 +5,7 @@ import '../../../config/theme.dart';
 import '../../../models/admin_product_model.dart';
 import '../../../models/admin_rental_model.dart';
 import '../../../models/admin_stats_model.dart';
+import '../../../models/admin_user_model.dart';
 import '../../../models/user_model.dart';
 import '../../../services/admin_service.dart';
 import '../../../utils/formatters.dart';
@@ -16,9 +17,9 @@ import '../rentals/admin_rental_detail_screen.dart';
 
 /// Ringkasan bisnis untuk admin.
 ///
-/// Seluruh angka dihitung dari data nyata: daftar produk per cabang
-/// (`GET /branches/:id/products`) dan seluruh penyewaan
-/// (`GET /rentals/admin/all`).
+/// Seluruh angka dihitung dari data nyata: seluruh produk
+/// (`GET /products/admin/all`), seluruh penyewaan
+/// (`GET /rentals/admin/all`), dan daftar pengguna (`GET /users`).
 class AdminDashboardScreen extends StatefulWidget {
   final User user;
 
@@ -53,15 +54,21 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       final results = await Future.wait([
         _service.getAllProducts(),
         _service.getAllRentals(),
+        _service.getUsers(),
       ]);
 
       final products = results[0] as List<AdminProduct>;
       final rentals = results[1] as List<AdminRental>;
+      final users = results[2] as List<AdminUser>;
 
       if (!mounted) return;
 
       setState(() {
-        _stats = AdminStats.from(products: products, rentals: rentals);
+        _stats = AdminStats.from(
+          products: products,
+          rentals: rentals,
+          users: users,
+        );
         _isLoading = false;
       });
     } catch (e) {
@@ -117,7 +124,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const SizedBox(height: 24),
         _buildRecentSection(stats),
         const SizedBox(height: 24),
-        _buildAvailabilityNote(),
+        _buildNote(),
       ],
     );
   }
@@ -152,15 +159,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         color: AppTheme.errorRed,
         hint: 'tercatat backend',
       ),
+      AdminStatCard(
+        label: 'Total Pengguna',
+        value: '${stats.totalPengguna}',
+        icon: Icons.people_outline_rounded,
+        color: const Color(0xFF0891B2),
+        hint: '${stats.totalAdmin} administrator',
+      ),
     ];
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final columns = constraints.maxWidth >= 900
-            ? 4
-            : constraints.maxWidth >= 520
-                ? 2
-                : 1;
+        // Lima kartu: 5 kolom di layar lebar, 3 di tablet agar tidak ada
+        // baris yang hanya berisi satu kartu.
+        final columns = constraints.maxWidth >= 1100
+            ? 5
+            : constraints.maxWidth >= 760
+                ? 3
+                : constraints.maxWidth >= 520
+                    ? 2
+                    : 1;
 
         // `Wrap` dipakai agar tinggi kartu mengikuti isinya. `GridView`
         // memaksa tinggi tetap sehingga isi terpotong di layar sempit.
@@ -414,8 +432,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  /// Menjelaskan batasan data secara jujur, bukan menampilkan angka palsu.
-  Widget _buildAvailabilityNote() {
+  /// Catatan asal angka statistik agar admin tahu dasar perhitungannya.
+  Widget _buildNote() {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -434,9 +452,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              'Statistik pengguna dan status pembayaran belum tersedia karena '
-              'backend belum menyediakan endpoint daftar pengguna maupun '
-              'data pembayaran untuk admin.',
+              'Pendapatan dihitung dari seluruh penyewaan berstatus dibayar, '
+              'sedang disewa, dan selesai. Penyewaan yang masih menunggu '
+              'pembayaran atau dibatalkan tidak dihitung.',
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 height: 1.5,

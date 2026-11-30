@@ -6,9 +6,11 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../config/api.dart';
 import '../models/admin_product_model.dart';
 import '../models/admin_rental_model.dart';
+import '../models/admin_user_model.dart';
 import '../models/branch_model.dart';
 import '../models/category_model.dart';
 import '../models/branch_stock_model.dart';
+import '../models/rental_detail_model.dart';
 
 /// Kesalahan API yang sudah diterjemahkan dari `message` backend.
 class AdminApiException implements Exception {
@@ -68,11 +70,80 @@ class AdminService {
         .toList();
   }
 
+  Future<void> createCategory({
+    required String nama,
+    String? deskripsi,
+  }) async {
+    final response = await _client
+        .post(
+          Uri.parse('${ApiConfig.baseUrl}/categories'),
+          headers: await _headers(json: true),
+          body: jsonEncode({
+            'nama_category': nama,
+            'deskripsi': deskripsi ?? '',
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    _ensureSuccess(response, _decode(response), 'Gagal menambah kategori');
+  }
+
+  Future<void> updateCategory({
+    required int id,
+    required String nama,
+    String? deskripsi,
+  }) async {
+    final response = await _client
+        .put(
+          Uri.parse('${ApiConfig.baseUrl}/categories/$id'),
+          headers: await _headers(json: true),
+          body: jsonEncode({
+            'nama_category': nama,
+            'deskripsi': deskripsi ?? '',
+          }),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    _ensureSuccess(response, _decode(response), 'Gagal memperbarui kategori');
+  }
+
+  /// Menghapus kategori. Backend menolak (409) bila masih dipakai produk.
+  Future<void> deleteCategory(int id) async {
+    final response = await _client
+        .delete(
+          Uri.parse('${ApiConfig.baseUrl}/categories/$id'),
+          headers: await _headers(),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    _ensureSuccess(response, _decode(response), 'Gagal menghapus kategori');
+  }
+
   // ==================== CABANG ====================
 
   Future<List<BranchModel>> getBranches() async {
     final response = await _client
         .get(Uri.parse('${ApiConfig.baseUrl}/branches'),
+            headers: await _headers())
+        .timeout(const Duration(seconds: 15));
+
+    final data = _decode(response);
+    _ensureSuccess(response, data, 'Gagal memuat cabang');
+
+    final list = data?['branches'];
+    if (list is! List) return [];
+
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(BranchModel.fromJson)
+        .toList();
+  }
+
+  /// Seluruh cabang, termasuk yang nonaktif. Dipakai panel admin agar cabang
+  /// nonaktif bisa diaktifkan kembali.
+  Future<List<BranchModel>> getAllBranches() async {
+    final response = await _client
+        .get(Uri.parse('${ApiConfig.baseUrl}/branches/admin/all'),
             headers: await _headers())
         .timeout(const Duration(seconds: 15));
 
@@ -133,9 +204,9 @@ class AdminService {
 
   /// Menonaktifkan cabang.
   ///
-  /// PERINGATAN: backend mengubah `status` menjadi `inactive`, sedangkan
-  /// `GET /branches` hanya mengembalikan cabang aktif. Artinya cabang akan
-  /// hilang dari daftar dan tidak bisa diaktifkan lagi dari aplikasi.
+  /// `GET /branches` tidak lagi menampilkannya, tetapi panel admin memakai
+  /// `GET /branches/admin/all` sehingga cabang masih bisa diaktifkan kembali
+  /// lewat [updateBranch].
   Future<void> deactivateBranch(int id) async {
     final response = await _client
         .delete(
@@ -165,50 +236,29 @@ class AdminService {
     return list.whereType<Map<String, dynamic>>().toList();
   }
 
-  /// Menggabungkan produk dari seluruh cabang menjadi daftar produk unik.
+  /// Seluruh produk lintas cabang dalam satu request.
   ///
-  /// Catatan: produk yang tidak punya baris `product_stocks` di cabang mana
-  /// pun tidak akan muncul di sini, karena tidak ada endpoint daftar produk
-  /// global di backend.
+  /// `GET /api/products/admin/all` sudah menyertakan produk `inactive`, produk
+  /// berstok 0, dan produk yang belum punya baris `product_stocks` sama sekali.
+  /// Stok total dan jumlah cabang sudah diagregasi backend.
   Future<List<AdminProduct>> getAllProducts() async {
-    final branches = await getBranches();
+    final response = await _client
+        .get(Uri.parse('${ApiConfig.baseUrl}/products/admin/all'),
+            headers: await _headers())
+        .timeout(const Duration(seconds: 20));
 
-    // Ambil produk semua cabang secara paralel; sebelumnya berurutan
-    // sehingga butuh satu round-trip per cabang.
-    final perBranch = await Future.wait(
-      branches.map((branch) async {
-        final rows = await getBranchProducts(branch.id);
-        return MapEntry(branch, rows);
-      }),
-    );
+    final data = _decode(response);
+    _ensureSuccess(response, data, 'Gagal memuat produk');
 
-    final byId = <int, AdminProduct>{};
+    final list = data?['products'];
+    if (list is! List) return [];
 
-    for (final entry in perBranch) {
-      final branch = entry.key;
+    final products = list
+        .whereType<Map<String, dynamic>>()
+        .map(AdminProduct.fromAdminJson)
+        .toList();
 
-      for (final row in entry.value) {
-        final parsed = AdminProduct.fromBranchRow(
-          row,
-          branchId: branch.id,
-          branchName: branch.nama,
-        );
-
-        final existing = byId[parsed.id];
-
-        byId[parsed.id] = existing == null
-            ? parsed
-            : existing.mergeBranchRow(
-                row,
-                branchId: branch.id,
-                branchName: branch.nama,
-              );
-      }
-    }
-
-    final products = byId.values.toList()
-      ..sort((a, b) => a.nama.compareTo(b.nama));
-
+    products.sort((a, b) => a.nama.compareTo(b.nama));
     return products;
   }
 
@@ -384,6 +434,75 @@ class AdminService {
     _ensureSuccess(response, _decode(response), 'Gagal menghapus stok');
   }
 
+  // ==================== PENGGUNA ====================
+
+  /// Daftar pengguna untuk admin. Password tidak pernah dikirim backend.
+  Future<List<AdminUser>> getUsers({String? query, String? role}) async {
+    final params = <String, String>{
+      if (query != null && query.trim().isNotEmpty) 'q': query.trim(),
+      if (role != null && role.isNotEmpty) 'role': role,
+    };
+
+    final uri = Uri.parse('${ApiConfig.baseUrl}/users')
+        .replace(queryParameters: params.isEmpty ? null : params);
+
+    final response = await _client
+        .get(uri, headers: await _headers())
+        .timeout(const Duration(seconds: 20));
+
+    final data = _decode(response);
+    _ensureSuccess(response, data, 'Gagal memuat daftar pengguna');
+
+    final list = data?['users'];
+    if (list is! List) return [];
+
+    return list
+        .whereType<Map<String, dynamic>>()
+        .map(AdminUser.fromJson)
+        .toList();
+  }
+
+  /// Detail satu pengguna beserta ringkasan penyewaannya.
+  Future<({AdminUser user, AdminUserSummary ringkasan})> getUserDetail(
+    int id,
+  ) async {
+    final response = await _client
+        .get(Uri.parse('${ApiConfig.baseUrl}/users/$id'),
+            headers: await _headers())
+        .timeout(const Duration(seconds: 15));
+
+    final data = _decode(response);
+    _ensureSuccess(response, data, 'Gagal memuat detail pengguna');
+
+    final rawUser = data?['user'];
+    if (rawUser is! Map<String, dynamic>) {
+      throw const AdminApiException('Data pengguna tidak lengkap');
+    }
+
+    final rawRingkasan = data?['ringkasan'];
+
+    return (
+      user: AdminUser.fromJson(rawUser),
+      ringkasan: AdminUserSummary.fromJson(
+        rawRingkasan is Map<String, dynamic> ? rawRingkasan : null,
+      ),
+    );
+  }
+
+  /// Mengubah role pengguna. Backend menolak perubahan pada akun sendiri dan
+  /// pada admin terakhir.
+  Future<void> updateUserRole({required int id, required String role}) async {
+    final response = await _client
+        .put(
+          Uri.parse('${ApiConfig.baseUrl}/users/$id/role'),
+          headers: await _headers(json: true),
+          body: jsonEncode({'role': role}),
+        )
+        .timeout(const Duration(seconds: 15));
+
+    _ensureSuccess(response, _decode(response), 'Gagal mengubah role pengguna');
+  }
+
   // ==================== PENYEWAAN ====================
 
   Future<List<AdminRental>> getAllRentals() async {
@@ -402,6 +521,19 @@ class AdminService {
         .whereType<Map<String, dynamic>>()
         .map(AdminRental.fromJson)
         .toList();
+  }
+
+  /// Detail satu penyewaan untuk admin: rincian barang + pembayaran.
+  Future<AdminRentalDetail> getRentalDetail(int id) async {
+    final response = await _client
+        .get(Uri.parse('${ApiConfig.baseUrl}/rentals/admin/$id'),
+            headers: await _headers())
+        .timeout(const Duration(seconds: 20));
+
+    final data = _decode(response);
+    _ensureSuccess(response, data, 'Gagal memuat detail penyewaan');
+
+    return AdminRentalDetail.fromJson(data ?? const {});
   }
 
   /// Memproses pengembalian barang. Denda dihitung oleh backend.
