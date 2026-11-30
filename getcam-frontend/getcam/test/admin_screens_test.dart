@@ -3,9 +3,13 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:getcam/config/theme.dart';
+import 'package:getcam/models/branch_model.dart';
+import 'package:getcam/models/category_model.dart';
 import 'package:getcam/models/user_model.dart';
 import 'package:getcam/screens/admin/admin_shell.dart';
+import 'package:getcam/screens/admin/branches/admin_branch_screen.dart';
 import 'package:getcam/screens/admin/dashboard/admin_dashboard_screen.dart';
+import 'package:getcam/screens/admin/products/admin_product_form_screen.dart';
 import 'package:getcam/screens/admin/products/admin_product_list_screen.dart';
 import 'package:getcam/screens/admin/rentals/admin_rental_list_screen.dart';
 import 'package:getcam/screens/admin/rentals/admin_rental_detail_screen.dart';
@@ -368,5 +372,227 @@ void main() {
       backend.calls.where((c) => c.contains('/api/categories')),
       isNotEmpty,
     );
+  });
+
+  group('layout layar sempit (390x844)', () {
+    /// Ukuran ponsel umum; dipakai untuk mendeteksi overflow.
+    void usePhone(WidgetTester tester) {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+    }
+
+    testWidgets('dashboard tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(
+        wrap(AdminDashboardScreen(user: adminUser)),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Halo, habibi'), findsOneWidget);
+    });
+
+    testWidgets('daftar produk tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminProductListScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Aputure Amaran 100d'), findsOneWidget);
+    });
+
+    testWidgets('daftar penyewaan tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminRentalListScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Rental #3'), findsOneWidget);
+    });
+
+    testWidgets('detail penyewaan tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminRentalListScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Rental #3'));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Proses Pengembalian'), findsOneWidget);
+    });
+
+    testWidgets('shell memakai drawer di layar sempit', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(AdminShell(user: adminUser)));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byType(NavigationRail), findsNothing);
+      expect(find.byIcon(Icons.menu_rounded), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.menu_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(Drawer), findsOneWidget);
+      expect(find.text('Cabang & Stok'), findsOneWidget);
+      expect(find.text('Mode Customer'), findsOneWidget);
+    });
+
+    testWidgets('form produk tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(
+        wrap(
+          const AdminProductFormScreen(
+            categories: [
+              CategoryModel(id: 1, nama: 'Kamera'),
+              CategoryModel(id: 4, nama: 'Lighting'),
+            ],
+            branches: [
+              BranchModel(
+                id: 1,
+                nama: 'GetCam Depok',
+                alamat: 'Jl. Margonda',
+                noHp: '0811',
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Tambah Produk'), findsOneWidget);
+
+      // Tombol simpan ada di bawah form; pastikan bisa dicapai.
+      await tester.scrollUntilVisible(
+        find.text('Simpan Produk'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Simpan Produk'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('daftar cabang tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminBranchScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('GetCam Depok'), findsOneWidget);
+      expect(find.text('Cabang & Stok'), findsOneWidget);
+    });
+  });
+
+  group('alur tulis', () {
+    testWidgets('menambah produk baru juga membuat stok di cabang', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(1000, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      // Endpoint tulis untuk pengujian ini.
+      AdminService.overrideClient = MockClient((request) async {
+        final path = request.url.path;
+
+        if (request.method == 'POST' && path == '/api/products') {
+          return http.Response(
+            jsonEncode({'message': 'ok', 'id_product': 999}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+
+        if (request.method == 'POST' && path == '/api/branches/1/products') {
+          return http.Response(
+            jsonEncode({'message': 'ok'}),
+            201,
+            headers: {'content-type': 'application/json'},
+          );
+        }
+
+        return backend.handle(request);
+      });
+
+      await tester.pumpWidget(
+        wrap(
+          AdminProductFormScreen(
+            categories: const [CategoryModel(id: 1, nama: 'Kamera')],
+            branches: const [
+              BranchModel(
+                id: 1,
+                nama: 'GetCam Depok',
+                alamat: 'Jl. Margonda',
+                noHp: '0811',
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Produk'),
+        'Kamera Uji',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Harga Sewa per Hari'),
+        '175000',
+      );
+
+      await tester.tap(find.text('Simpan Produk'));
+      await tester.pumpAndSettle();
+
+      // Form tertutup (pop) berarti produk + stok berhasil dibuat.
+      expect(find.byType(AdminProductFormScreen), findsNothing);
+    });
+
+    testWidgets('validasi menolak harga nol', (tester) async {
+      tester.view.physicalSize = const Size(1000, 2000);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
+      await tester.pumpWidget(
+        wrap(
+          const AdminProductFormScreen(
+            categories: [CategoryModel(id: 1, nama: 'Kamera')],
+            branches: [
+              BranchModel(
+                id: 1,
+                nama: 'GetCam Depok',
+                alamat: 'Jl. Margonda',
+                noHp: '0811',
+              ),
+            ],
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Nama Produk'),
+        'Kamera Uji',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Harga Sewa per Hari'),
+        '0',
+      );
+
+      await tester.tap(find.text('Simpan Produk'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Harga harus lebih dari 0'), findsOneWidget);
+      expect(find.byType(AdminProductFormScreen), findsOneWidget);
+    });
   });
 }

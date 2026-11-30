@@ -214,18 +214,21 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
               const Divider(height: 22),
               Row(
                 children: [
-                  Text(
-                    Formatters.rupiah(rental.totalHarga),
-                    style: GoogleFonts.poppins(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w700,
-                      color: AppTheme.accent,
+                  Expanded(
+                    child: Text(
+                      Formatters.rupiah(rental.totalHarga),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.poppins(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                        color: AppTheme.accent,
+                      ),
                     ),
                   ),
-                  const Spacer(),
-                  if (rental.denda > 0)
+                  if (rental.denda > 0) ...[
+                    const SizedBox(width: 8),
                     Container(
-                      margin: const EdgeInsets.only(right: 8),
                       padding: const EdgeInsets.symmetric(
                         horizontal: 8,
                         vertical: 4,
@@ -236,6 +239,8 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
                       ),
                       child: Text(
                         'Denda ${Formatters.rupiah(rental.denda)}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: GoogleFonts.poppins(
                           fontSize: 9,
                           fontWeight: FontWeight.w600,
@@ -243,6 +248,8 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
                         ),
                       ),
                     ),
+                  ],
+                  const SizedBox(width: 8),
                   Text(
                     'Detail',
                     style: GoogleFonts.poppins(
