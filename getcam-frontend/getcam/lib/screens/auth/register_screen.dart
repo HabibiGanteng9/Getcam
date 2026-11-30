@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/theme.dart';
 import '../../services/auth_service.dart';
-import '../home/home_screen.dart';
+import '../../utils/home_router.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -89,7 +89,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (loginResponse.token != null && loginResponse.user != null) {
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => HomeScreen(user: loginResponse.user!)),
+        MaterialPageRoute(builder: (_) => homeForUser(loginResponse.user!)),
         (route) => false,
       );
     } else {

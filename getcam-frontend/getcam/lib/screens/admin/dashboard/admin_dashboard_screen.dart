@@ -1,0 +1,436 @@
+import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
+
+import '../../../config/theme.dart';
+import '../../../models/admin_product_model.dart';
+import '../../../models/admin_rental_model.dart';
+import '../../../models/admin_stats_model.dart';
+import '../../../models/user_model.dart';
+import '../../../services/admin_service.dart';
+import '../../../utils/formatters.dart';
+import '../../../widgets/admin/admin_page_header.dart';
+import '../../../widgets/admin/admin_stat_card.dart';
+import '../../../widgets/admin/admin_state_view.dart';
+import '../../../widgets/admin/status_badge.dart';
+import '../rentals/admin_rental_detail_screen.dart';
+
+/// Ringkasan bisnis untuk admin.
+///
+/// Seluruh angka dihitung dari data nyata: daftar produk per cabang
+/// (`GET /branches/:id/products`) dan seluruh penyewaan
+/// (`GET /rentals/admin/all`).
+class AdminDashboardScreen extends StatefulWidget {
+  final User user;
+
+  const AdminDashboardScreen({super.key, required this.user});
+
+  @override
+  State<AdminDashboardScreen> createState() => _AdminDashboardScreenState();
+}
+
+class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
+  final AdminService _service = AdminService();
+
+  AdminStats? _stats;
+  bool _isLoading = true;
+  String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (!mounted) return;
+
+    setState(() {
+      _isLoading = true;
+      _error = null;
+    });
+
+    try {
+      final results = await Future.wait([
+        _service.getAllProducts(),
+        _service.getAllRentals(),
+      ]);
+
+      final products = results[0] as List<AdminProduct>;
+      final rentals = results[1] as List<AdminRental>;
+
+      if (!mounted) return;
+
+      setState(() {
+        _stats = AdminStats.from(products: products, rentals: rentals);
+        _isLoading = false;
+      });
+    } catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _error = e.toString().replaceFirst('Exception: ', '');
+        _isLoading = false;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.background,
+      body: RefreshIndicator(
+        color: AppTheme.accent,
+        onRefresh: _load,
+        child: AdminStateView(
+          isLoading: _isLoading,
+          error: _error,
+          onRetry: _load,
+          child: _buildContent(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildContent() {
+    final stats = _stats;
+
+    if (stats == null) {
+      return ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        children: const [SizedBox(height: 200)],
+      );
+    }
+
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.all(20),
+      children: [
+        AdminPageHeader(
+          title: 'Halo, ${widget.user.username}',
+          subtitle: 'Ringkasan operasional GetCam hari ini.',
+        ),
+        const SizedBox(height: 20),
+        _buildStatGrid(stats),
+        const SizedBox(height: 24),
+        _buildStatusSection(stats),
+        const SizedBox(height: 24),
+        _buildRecentSection(stats),
+        const SizedBox(height: 24),
+        _buildAvailabilityNote(),
+      ],
+    );
+  }
+
+  Widget _buildStatGrid(AdminStats stats) {
+    final cards = [
+      AdminStatCard(
+        label: 'Total Produk',
+        value: '${stats.totalProduk}',
+        icon: Icons.inventory_2_outlined,
+        color: AppTheme.accent,
+        hint: '${stats.totalProdukAktif} aktif',
+      ),
+      AdminStatCard(
+        label: 'Total Transaksi',
+        value: '${stats.totalTransaksi}',
+        icon: Icons.receipt_long_outlined,
+        color: const Color(0xFF8B5CF6),
+        hint: '${stats.rentalAktif} berjalan',
+      ),
+      AdminStatCard(
+        label: 'Total Pendapatan',
+        value: Formatters.rupiah(stats.totalPendapatan),
+        icon: Icons.payments_outlined,
+        color: AppTheme.successGreen,
+        hint: 'tanpa pending & batal',
+      ),
+      AdminStatCard(
+        label: 'Total Denda',
+        value: Formatters.rupiah(stats.totalDenda),
+        icon: Icons.gavel_rounded,
+        color: AppTheme.errorRed,
+        hint: 'tercatat backend',
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth >= 900
+            ? 4
+            : constraints.maxWidth >= 520
+                ? 2
+                : 1;
+
+        return GridView.count(
+          crossAxisCount: columns,
+          shrinkWrap: true,
+          physics: const NeverScrollableScrollPhysics(),
+          mainAxisSpacing: 12,
+          crossAxisSpacing: 12,
+          childAspectRatio: columns == 1 ? 2.6 : 1.35,
+          children: cards,
+        );
+      },
+    );
+  }
+
+  Widget _buildStatusSection(AdminStats stats) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Status Penyewaan',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primary,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 10,
+            runSpacing: 10,
+            children: Formatters.statusRentalOptions.map((status) {
+              final count = stats.statusCount(status);
+
+              return Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: Formatters.statusRentalColor(status)
+                      .withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      '$count',
+                      style: GoogleFonts.poppins(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Formatters.statusRentalColor(status),
+                      ),
+                    ),
+                    Text(
+                      Formatters.statusRental(status),
+                      style: GoogleFonts.poppins(
+                        fontSize: 10,
+                        color: AppTheme.greyDark,
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            }).toList(),
+          ),
+          const Divider(height: 28),
+          Row(
+            children: [
+              _buildMiniSummary(
+                'Menunggu',
+                '${stats.rentalMenunggu}',
+                const Color(0xFFF59E0B),
+              ),
+              const SizedBox(width: 10),
+              _buildMiniSummary(
+                'Berjalan',
+                '${stats.rentalAktif}',
+                const Color(0xFF0891B2),
+              ),
+              const SizedBox(width: 10),
+              _buildMiniSummary(
+                'Selesai',
+                '${stats.rentalSelesai}',
+                AppTheme.successGreen,
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMiniSummary(String label, String value, Color color) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.08),
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Row(
+          children: [
+            Icon(Icons.circle, size: 8, color: color),
+            const SizedBox(width: 8),
+            Text(
+              label,
+              style: GoogleFonts.poppins(
+                fontSize: 11,
+                color: AppTheme.greyDark,
+              ),
+            ),
+            const Spacer(),
+            Text(
+              value,
+              style: GoogleFonts.poppins(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildRecentSection(AdminStats stats) {
+    return Container(
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE2E8F0)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            'Transaksi Terbaru',
+            style: GoogleFonts.poppins(
+              fontSize: 14,
+              fontWeight: FontWeight.w600,
+              color: AppTheme.primary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          if (stats.rentalTerbaru.isEmpty)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 16),
+              child: Text(
+                'Belum ada transaksi.',
+                style: GoogleFonts.poppins(
+                  fontSize: 12,
+                  color: AppTheme.greyDark,
+                ),
+              ),
+            )
+          else
+            ...stats.rentalTerbaru.map(_buildRecentTile),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildRecentTile(AdminRental rental) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () {
+        Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => AdminRentalDetailScreen(rental: rental),
+          ),
+        );
+      },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Rental #${rental.id} · ${rental.username}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    '${rental.namaCabang} · '
+                    '${Formatters.tanggal(rental.createdAt)}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.poppins(
+                      fontSize: 10,
+                      color: AppTheme.greyDark,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(
+                  Formatters.rupiah(rental.totalHarga),
+                  style: GoogleFonts.poppins(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppTheme.accent,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                StatusBadge.rental(rental.status),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// Menjelaskan batasan data secara jujur, bukan menampilkan angka palsu.
+  Widget _buildAvailabilityNote() {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEFF6FF),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: const Color(0xFFBFDBFE)),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Icon(
+            Icons.info_outline_rounded,
+            size: 18,
+            color: AppTheme.accent,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Statistik pengguna dan status pembayaran belum tersedia karena '
+              'backend belum menyediakan endpoint daftar pengguna maupun '
+              'data pembayaran untuk admin.',
+              style: GoogleFonts.poppins(
+                fontSize: 10,
+                height: 1.5,
+                color: const Color(0xFF1E40AF),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

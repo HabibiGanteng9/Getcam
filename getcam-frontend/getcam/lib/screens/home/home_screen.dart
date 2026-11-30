@@ -6,6 +6,7 @@ import '../../services/auth_service.dart';
 import '../../services/branch_service.dart';
 import '../../services/product_service.dart';
 import '../../config/theme.dart';
+import '../admin/admin_shell.dart';
 import '../auth/login_screen.dart';
 import '../product_detail/product_detail_screen.dart';
 import '../../services/cart_service.dart';
@@ -1249,6 +1250,27 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 12),
           _buildProfileInfoCard('Cabang aktif', _selectedBranchName ?? 'Belum dipilih'),
           const SizedBox(height: 24),
+          if (widget.user.role.toLowerCase() == 'admin') ...[
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _openAdminPanel,
+                icon: const Icon(Icons.dashboard_customize_outlined, size: 18),
+                label: Text(
+                  'Kembali ke Panel Admin',
+                  style: GoogleFonts.poppins(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                ),
+              ),
+            ),
+            const SizedBox(height: 24),
+          ],
           Text('Akun', style: GoogleFonts.poppins(fontSize: 14, fontWeight: FontWeight.w600, color: AppTheme.primary)),
           const SizedBox(height: 12),
           ListTile(
@@ -1387,6 +1409,14 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  /// Admin yang sedang memakai mode customer bisa kembali ke panel admin.
+  void _openAdminPanel() {
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => AdminShell(user: widget.user)),
+      (route) => false,
     );
   }
 

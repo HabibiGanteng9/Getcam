@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../config/theme.dart';
 import '../../services/auth_service.dart';
-import '../home/home_screen.dart';
+import '../../utils/home_router.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -54,7 +54,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (response.token != null && response.user != null) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => HomeScreen(user: response.user!)),
+        MaterialPageRoute(builder: (_) => homeForUser(response.user!)),
       );
     } else {
       setState(() {
