@@ -61,6 +61,33 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget _buildForgotPassword() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: TextButton(
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Fitur lupa password belum tersedia. Hubungi admin untuk bantuan.',
+                style: GoogleFonts.poppins(),
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          );
+        },
+        child: Text(
+          'Lupa Password?',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
@@ -155,6 +182,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
                       const SizedBox(height: 24),
+                      _buildForgotPassword(),
                       _buildPrimaryButton(),
                       const SizedBox(height: 20),
                       _buildDivider(),
