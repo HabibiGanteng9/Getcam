@@ -12,4 +12,5 @@ class ApiConfig {
 
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
+  static String get products => '$baseUrl/products';
 }
