@@ -5,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../config/theme.dart';
 import '../../../models/admin_product_model.dart';
 import '../../../models/branch_model.dart';
-import '../../../models/category_model.dart';
 import '../../../services/admin_service.dart';
 import '../../../utils/formatters.dart';
 import '../../../widgets/admin/admin_confirm_dialog.dart';
@@ -22,12 +21,10 @@ import '../../../widgets/admin/status_badge.dart';
 /// untuk melepas produk dari cabang.
 class AdminBranchStockScreen extends StatefulWidget {
   final BranchModel branch;
-  final List<CategoryModel> categories;
 
   const AdminBranchStockScreen({
     super.key,
     required this.branch,
-    required this.categories,
   });
 
   @override
@@ -600,6 +597,16 @@ class _AddProductSheetState extends State<_AddProductSheet> {
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                     color: AppTheme.primary,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Hanya produk yang sudah punya stok di cabang lain. Untuk '
+                  'produk baru, buat lewat menu Produk.',
+                  style: GoogleFonts.poppins(
+                    fontSize: 9.5,
+                    height: 1.4,
+                    color: AppTheme.greyDark,
                   ),
                 ),
                 const SizedBox(height: 10),

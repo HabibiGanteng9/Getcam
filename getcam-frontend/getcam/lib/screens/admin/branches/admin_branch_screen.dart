@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../../config/theme.dart';
 import '../../../models/branch_model.dart';
 import '../../../models/branch_stock_model.dart';
-import '../../../models/category_model.dart';
 import '../../../services/admin_service.dart';
 import '../../../widgets/admin/admin_confirm_dialog.dart';
 import '../../../widgets/admin/admin_page_header.dart';
@@ -24,7 +23,6 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
   final AdminService _service = AdminService();
 
   List<BranchModel> _branches = [];
-  List<CategoryModel> _categories = [];
   Map<int, int> _productCount = {};
   Map<int, int> _totalStock = {};
 
@@ -48,13 +46,11 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     try {
       final results = await Future.wait([
         _service.getBranches(),
-        _service.getCategories(),
         _service.getStocks(),
       ]);
 
       final branches = results[0] as List<BranchModel>;
-      final categories = results[1] as List<CategoryModel>;
-      final stocks = results[2] as List<BranchStock>;
+      final stocks = results[1] as List<BranchStock>;
 
       final counts = <int, int>{};
       final totals = <int, int>{};
@@ -70,7 +66,6 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
 
       setState(() {
         _branches = branches;
-        _categories = categories;
         _productCount = counts;
         _totalStock = totals;
         _isLoading = false;
@@ -275,7 +270,6 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                       MaterialPageRoute(
                         builder: (_) => AdminBranchStockScreen(
                           branch: branch,
-                          categories: _categories,
                         ),
                       ),
                     );

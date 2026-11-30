@@ -275,10 +275,12 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 ),
               ),
               const SizedBox(height: 10),
-              Row(
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusBadge.rental(rental.status),
-                  const Spacer(),
                   _buildPaymentStatusUnavailable(),
                 ],
               ),

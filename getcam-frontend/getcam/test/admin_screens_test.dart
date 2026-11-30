@@ -8,11 +8,14 @@ import 'package:getcam/models/category_model.dart';
 import 'package:getcam/models/user_model.dart';
 import 'package:getcam/screens/admin/admin_shell.dart';
 import 'package:getcam/screens/admin/branches/admin_branch_screen.dart';
+import 'package:getcam/screens/admin/categories/admin_category_screen.dart';
 import 'package:getcam/screens/admin/dashboard/admin_dashboard_screen.dart';
+import 'package:getcam/screens/admin/fines/admin_fine_screen.dart';
 import 'package:getcam/screens/admin/products/admin_product_form_screen.dart';
 import 'package:getcam/screens/admin/products/admin_product_list_screen.dart';
 import 'package:getcam/screens/admin/rentals/admin_rental_list_screen.dart';
 import 'package:getcam/screens/admin/rentals/admin_rental_detail_screen.dart';
+import 'package:getcam/screens/admin/users/admin_user_screen.dart';
 import 'package:getcam/services/admin_service.dart';
 import 'package:getcam/widgets/admin/admin_search_field.dart';
 import 'package:getcam/widgets/admin/status_badge.dart';
@@ -490,6 +493,40 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('GetCam Depok'), findsOneWidget);
       expect(find.text('Cabang & Stok'), findsOneWidget);
+    });
+
+    testWidgets('daftar denda tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminFineScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Manajemen Denda'), findsOneWidget);
+      // Total denda di kartu ringkasan dan nominal di kartu transaksi.
+      expect(find.text('Rp 250.000'), findsWidgets);
+    });
+
+    testWidgets('daftar kategori tidak overflow', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminCategoryScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Manajemen Kategori'), findsOneWidget);
+      expect(find.text('Lighting'), findsOneWidget);
+    });
+
+    testWidgets('layar pengguna menjelaskan keterbatasan', (tester) async {
+      usePhone(tester);
+
+      await tester.pumpWidget(wrap(const AdminUserScreen()));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Manajemen Pengguna'), findsOneWidget);
+      expect(find.textContaining('GET /api/users'), findsOneWidget);
     });
   });
 
