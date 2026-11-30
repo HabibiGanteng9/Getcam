@@ -8,6 +8,8 @@ import '../../services/product_service.dart';
 import '../../config/theme.dart';
 import '../auth/login_screen.dart';
 import '../product_detail/product_detail_screen.dart';
+import '../../services/cart_service.dart';
+import '../cart/cart_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final User user;
@@ -180,71 +182,155 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _buildHeader() {
-    return Row(
-      children: [
-        // Logo
-        Text(
-          'GETCAM',
-          style: GoogleFonts.poppins(
-            fontSize: 24,
-            fontWeight: FontWeight.w800,
-            color: AppTheme.primary,
-            letterSpacing: 0.5,
+  return Row(
+    children: [
+      // Logo
+      Text(
+        'GETCAM',
+        style: GoogleFonts.poppins(
+          fontSize: 24,
+          fontWeight: FontWeight.w800,
+          color: AppTheme.primary,
+          letterSpacing: 0.5,
+        ),
+      ),
+
+      const SizedBox(width: 12),
+
+      // Branch selector
+      Expanded(
+        child: GestureDetector(
+          onTap: _showBranchSelector,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 12,
+              vertical: 8,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: const Color(0xFFE2E8F0),
+              ),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_on_outlined,
+                  size: 18,
+                  color: Color(0xFF3B82F6),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    _selectedBranchName ?? 'Pilih Cabang',
+                    style: GoogleFonts.poppins(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: _selectedBranchName != null
+                          ? AppTheme.primary
+                          : AppTheme.greyDark,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const Icon(
+                  Icons.keyboard_arrow_down_rounded,
+                  size: 18,
+                  color: Color(0xFF64748B),
+                ),
+              ],
+            ),
           ),
         ),
-        const SizedBox(width: 12),
-        // Branch selector
-        Expanded(
-          child: GestureDetector(
-            onTap: _showBranchSelector,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: const Color(0xFFE2E8F0)),
-              ),
-              child: Row(
-                children: [
-                  const Icon(Icons.location_on_outlined, size: 18, color: Color(0xFF3B82F6)),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      _selectedBranchName ?? 'Pilih Cabang',
-                      style: GoogleFonts.poppins(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w500,
-                        color: _selectedBranchName != null
-                            ? AppTheme.primary
-                            : AppTheme.greyDark,
+      ),
+
+      const SizedBox(width: 8),
+
+      // Cart button
+      AnimatedBuilder(
+        animation: CartService.instance,
+        builder: (context, child) {
+          final totalItems = CartService.instance.totalItems;
+
+          return IconButton(
+            onPressed: () {
+              if (_selectedBranchId == null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Pilih cabang terlebih dahulu'),
+                  ),
+                );
+                return;
+              }
+
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => CartScreen(
+                    branchId: _selectedBranchId!,
+                  ),
+                ),
+              );
+            },
+            icon: Stack(
+              clipBehavior: Clip.none,
+              children: [
+                const Icon(
+                  Icons.shopping_cart_outlined,
+                  size: 26,
+                  color: AppTheme.primary,
+                ),
+                if (totalItems > 0)
+                  Positioned(
+                    right: -8,
+                    top: -8,
+                    child: Container(
+                      padding: const EdgeInsets.all(4),
+                      constraints: const BoxConstraints(
+                        minWidth: 18,
+                        minHeight: 18,
                       ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                      decoration: const BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Text(
+                        totalItems > 99 ? '99+' : '$totalItems',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 9,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
-                  const Icon(Icons.keyboard_arrow_down_rounded, size: 18, color: Color(0xFF64748B)),
-                ],
-              ),
+              ],
             ),
+          );
+        },
+      ),
+
+      // Profile
+      CircleAvatar(
+        radius: 20,
+        backgroundColor: AppTheme.accent.withValues(alpha: 0.12),
+        child: Text(
+          widget.user.username.isNotEmpty
+              ? widget.user.username[0].toUpperCase()
+              : 'U',
+          style: GoogleFonts.poppins(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: AppTheme.accent,
           ),
         ),
-        const SizedBox(width: 12),
-        // Profile
-        CircleAvatar(
-          radius: 20,
-          backgroundColor: AppTheme.accent.withValues(alpha: 0.12),
-          child: Text(
-            widget.user.username.isNotEmpty ? widget.user.username[0].toUpperCase() : 'U',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.accent,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
+      ),
+    ],
+  );
+}
 
   Widget _buildSearchBar() {
     return GestureDetector(
