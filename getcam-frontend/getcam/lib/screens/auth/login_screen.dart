@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../config/theme.dart';
 import '../../services/auth_service.dart';
 import '../home/home_screen.dart';
 import 'register_screen.dart';
@@ -21,8 +22,9 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _obscurePassword = true;
   String? _errorMessage;
 
-  static const _primaryBlue = Color(0xFF1A3687);
-  static const _bgLavender = Color(0xFFD6E0FF);
+  static const _primary = AppTheme.primary;
+  static const _accent = AppTheme.accent;
+  static const _bg = AppTheme.background;
 
   @override
   void dispose() {
@@ -61,13 +63,40 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
+  Widget _buildForgotPassword() {
+    return Align(
+      alignment: Alignment.centerRight,
+      child: TextButton(
+        onPressed: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Fitur lupa password belum tersedia. Hubungi admin untuk bantuan.',
+                style: GoogleFonts.poppins(),
+              ),
+              behavior: SnackBarBehavior.floating,
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+          );
+        },
+        child: Text(
+          'Lupa Password?',
+          style: GoogleFonts.poppins(
+            fontSize: 13,
+            fontWeight: FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final size = MediaQuery.of(context).size;
     final isSmallScreen = size.width < 360;
 
     return Scaffold(
-      backgroundColor: _bgLavender,
+      backgroundColor: _bg,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
@@ -155,6 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         },
                       ),
                       const SizedBox(height: 24),
+                      _buildForgotPassword(),
                       _buildPrimaryButton(),
                       const SizedBox(height: 20),
                       _buildDivider(),
@@ -190,7 +220,7 @@ class _LoginScreenState extends State<LoginScreen> {
           style: GoogleFonts.poppins(
             fontSize: 32,
             fontWeight: FontWeight.w700,
-            color: _primaryBlue,
+            color: _primary,
             letterSpacing: -0.5,
             height: 1.1,
           ),
@@ -204,7 +234,7 @@ class _LoginScreenState extends State<LoginScreen> {
       width: 6,
       height: 6,
       decoration: const BoxDecoration(
-        color: _primaryBlue,
+        color: _primary,
         shape: BoxShape.circle,
       ),
     );
@@ -278,7 +308,7 @@ class _LoginScreenState extends State<LoginScreen> {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _primaryBlue, width: 1.5),
+          borderSide: const BorderSide(color: _accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -298,9 +328,9 @@ class _LoginScreenState extends State<LoginScreen> {
       child: ElevatedButton(
         onPressed: _isLoading ? null : _handleLogin,
         style: ElevatedButton.styleFrom(
-          backgroundColor: _primaryBlue,
+          backgroundColor: _accent,
           foregroundColor: Colors.white,
-          disabledBackgroundColor: _primaryBlue.withValues(alpha: 0.7),
+          disabledBackgroundColor: _accent.withValues(alpha: 0.7),
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
@@ -413,7 +443,7 @@ class _LoginScreenState extends State<LoginScreen> {
             style: GoogleFonts.poppins(
               fontSize: 13,
               fontWeight: FontWeight.w600,
-              color: _primaryBlue,
+              color: _accent,
             ),
           ),
         ),
