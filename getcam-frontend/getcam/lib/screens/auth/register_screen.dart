@@ -55,19 +55,22 @@ class _RegisterScreenState extends State<RegisterScreen> {
       if (!mounted) return;
 
       if (response.isSuccess) {
+        // Try auto-login with the newly registered credentials
         await _autoLoginAfterRegister();
       } else {
+        // Registration failed - show the error message from backend
         setState(() {
-          _isLoading = false;
           _errorMessage = response.message;
         });
       }
-    } catch (_) {
+    } catch (e) {
       if (!mounted) return;
       setState(() {
         _isLoading = false;
         _errorMessage = 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi.';
       });
+      // Print error for debugging
+      debugPrint('Register error: $e');
     }
   }
 

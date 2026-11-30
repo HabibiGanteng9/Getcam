@@ -43,9 +43,9 @@ class AuthService {
       return AuthResponse(
         message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
       );
-    } catch (_) {
+    } catch (e) {
       return AuthResponse(
-        message: 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi.',
+        message: 'Terjadi kesalahan: ${e.toString()}',
       );
     }
   }
@@ -85,9 +85,9 @@ class AuthService {
       return AuthResponse(
         message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
       );
-    } catch (_) {
+    } catch (e) {
       return AuthResponse(
-        message: 'Terjadi kesalahan yang tidak terduga. Silakan coba lagi.',
+        message: 'Terjadi kesalahan: ${e.toString()}',
       );
     }
   }
