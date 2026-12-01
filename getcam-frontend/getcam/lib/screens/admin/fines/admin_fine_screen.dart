@@ -125,13 +125,13 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppTheme.surface.withValues(alpha: 0.12),
+                  color: AppTheme.white.withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 ),
                 child: const Icon(
                   Icons.gavel_rounded,
                   size: 18,
-                  color: AppTheme.surface,
+                  color: AppTheme.white,
                 ),
               ),
               const SizedBox(width: 10),
@@ -139,7 +139,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 'Total Denda Tercatat',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: AppTheme.surface.withValues(alpha: 0.75),
+                  color: AppTheme.white.withValues(alpha: 0.75),
                 ),
               ),
             ],
@@ -150,7 +150,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: AppTheme.surface,
+              color: AppTheme.white,
             ),
           ),
           const SizedBox(height: 2),
@@ -158,7 +158,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
             'Dihitung otomatis oleh server saat pengembalian diproses',
             style: GoogleFonts.poppins(
               fontSize: 9,
-              color: AppTheme.surface.withValues(alpha: 0.6),
+              color: AppTheme.white.withValues(alpha: 0.6),
             ),
           ),
         ],
