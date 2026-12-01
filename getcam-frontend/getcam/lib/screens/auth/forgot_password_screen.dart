@@ -3,6 +3,10 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/theme.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/common/app_button.dart';
+import '../../widgets/common/app_text_field.dart';
+import '../../widgets/customer/app_top_bar.dart';
+import '../../widgets/customer/brand_logo.dart';
 
 /// Alur lupa password dua langkah.
 ///
@@ -34,10 +38,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   String? _errorMessage;
   String? _phoneHint;
-
-  static const _primary = AppTheme.primary;
-  static const _accent = AppTheme.accent;
-  static const _bg = AppTheme.background;
 
   @override
   void dispose() {
@@ -103,38 +103,22 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final size = MediaQuery.of(context).size;
-    final isSmallScreen = size.width < 360;
-
     return Scaffold(
-      backgroundColor: _bg,
+      backgroundColor: AppTheme.canvas,
+      appBar: AppTopBar(
+        title: 'Lupa Password',
+        showDivider: !_berhasil,
+        leading: _berhasil
+            ? const SizedBox.shrink()
+            : null,
+      ),
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: EdgeInsets.symmetric(
-              horizontal: isSmallScreen ? 20 : 24,
-              vertical: 24,
-            ),
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Container(
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(28),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.04),
-                      blurRadius: 20,
-                      offset: const Offset(0, 8),
-                    ),
-                  ],
-                ),
-                padding: EdgeInsets.symmetric(
-                  horizontal: isSmallScreen ? 20 : 28,
-                  vertical: 32,
-                ),
-                child: _berhasil ? _buildBerhasil() : _buildForm(),
-              ),
+              child: _berhasil ? _buildBerhasil() : _buildForm(),
             ),
           ),
         ),
@@ -148,17 +132,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _buildLogo(),
-          const SizedBox(height: 28),
+          const Center(child: BrandLogo(fontSize: 26)),
+          const SizedBox(height: 22),
           Text(
             _step == 1 ? 'Lupa Password?' : 'Buat Password Baru',
             style: GoogleFonts.poppins(
               fontSize: 20,
               fontWeight: FontWeight.w600,
-              color: const Color(0xFF374151),
+              color: AppTheme.ink,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           Text(
             _step == 1
                 ? 'Masukkan email akun GetCam Anda. Kami akan memverifikasi '
@@ -166,52 +150,51 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                 : 'Masukkan nomor HP yang terdaftar'
                     '${_phoneHint == null ? '' : ' ($_phoneHint)'} '
                     'lalu tentukan password baru.',
-            style: GoogleFonts.poppins(
-              fontSize: 13,
-              height: 1.5,
-              color: const Color(0xFF6B7280),
-            ),
+            style: AppTheme.body,
           ),
           const SizedBox(height: 20),
-          if (_errorMessage != null) _buildErrorMessage(),
-          if (_step == 1) ...[
-            _buildInputField(
+          if (_errorMessage != null) ...[
+            _buildErrorMessage(_errorMessage!),
+            const SizedBox(height: 14),
+          ],
+          if (_step == 1)
+            AppTextField(
+              label: 'Email',
+              hint: 'nama@email.com',
               controller: _emailController,
-              hint: 'Email',
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _kirimEmail(),
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Email wajib diisi';
-                }
+                final email = value?.trim() ?? '';
+                if (email.isEmpty) return 'Email wajib diisi';
                 if (!RegExp(r'^[\w\-\.]+@([\w\-]+\.)+[\w\-]{2,4}$')
-                    .hasMatch(value.trim())) {
+                    .hasMatch(email)) {
                   return 'Format email tidak valid';
                 }
                 return null;
               },
-            ),
-          ] else ...[
-            _buildInputField(
+            )
+          else ...[
+            AppTextField(
+              label: 'Nomor HP terdaftar',
+              hint: '08xxxxxxxxxx',
               controller: _noHpController,
-              hint: 'Nomor HP terdaftar',
               keyboardType: TextInputType.phone,
               textInputAction: TextInputAction.next,
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Nomor HP wajib diisi';
-                }
-                if (value.replaceAll(RegExp(r'\D'), '').length < 9) {
-                  return 'Nomor HP tidak valid';
-                }
+                final digits =
+                    (value ?? '').replaceAll(RegExp(r'\D'), '');
+                if (digits.isEmpty) return 'Nomor HP wajib diisi';
+                if (digits.length < 9) return 'Nomor HP tidak valid';
                 return null;
               },
             ),
             const SizedBox(height: 14),
-            _buildInputField(
+            AppTextField(
+              label: 'Password baru',
+              hint: 'Minimal 6 karakter',
               controller: _passwordController,
-              hint: 'Password baru',
               obscureText: _obscurePassword,
               textInputAction: TextInputAction.next,
               suffixIcon: _buildVisibilityToggle(
@@ -230,9 +213,10 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               },
             ),
             const SizedBox(height: 14),
-            _buildInputField(
+            AppTextField(
+              label: 'Ulangi password baru',
+              hint: 'Ketik ulang password',
               controller: _confirmController,
-              hint: 'Ulangi password baru',
               obscureText: _obscureConfirm,
               textInputAction: TextInputAction.done,
               onFieldSubmitted: (_) => _simpanPassword(),
@@ -253,9 +237,25 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             ),
           ],
           const SizedBox(height: 24),
-          _buildPrimaryButton(),
+          AppButton(
+            label: _step == 1 ? 'Lanjutkan' : 'Simpan Password',
+            onPressed: _step == 1 ? _kirimEmail : _simpanPassword,
+            isLoading: _isLoading,
+          ),
           const SizedBox(height: 8),
-          _buildBackToLogin(),
+          TextButton(
+            onPressed: _isLoading
+                ? null
+                : () => Navigator.of(context).pop(false),
+            child: Text(
+              'Kembali ke halaman masuk',
+              style: GoogleFonts.poppins(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w500,
+                color: AppTheme.inkSoft,
+              ),
+            ),
+          ),
         ],
       ),
     );
@@ -265,184 +265,75 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SizedBox(height: 8),
+        const SizedBox(height: 24),
         Center(
           child: Container(
-            width: 72,
-            height: 72,
-            decoration: BoxDecoration(
-              color: AppTheme.successGreen.withValues(alpha: 0.1),
+            width: 80,
+            height: 80,
+            decoration: const BoxDecoration(
+              color: AppTheme.successSoft,
               shape: BoxShape.circle,
             ),
             child: const Icon(
               Icons.check_rounded,
-              size: 38,
+              size: 40,
               color: AppTheme.successGreen,
             ),
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: 22),
         Text(
           'Password berhasil diubah',
           textAlign: TextAlign.center,
           style: GoogleFonts.poppins(
-            fontSize: 18,
+            fontSize: 20,
             fontWeight: FontWeight.w600,
-            color: _primary,
+            color: AppTheme.ink,
           ),
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 8),
         Text(
           'Silakan masuk kembali menggunakan password baru Anda.',
           textAlign: TextAlign.center,
-          style: GoogleFonts.poppins(
-            fontSize: 13,
-            height: 1.5,
-            color: const Color(0xFF6B7280),
-          ),
+          style: AppTheme.body,
         ),
         const SizedBox(height: 28),
-        SizedBox(
-          height: 52,
-          child: ElevatedButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            style: ElevatedButton.styleFrom(
-              backgroundColor: _accent,
-              foregroundColor: Colors.white,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(12),
-              ),
-            ),
-            child: Text(
-              'Kembali ke Halaman Masuk',
-              style: GoogleFonts.poppins(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
+        AppButton(
+          label: 'Kembali ke Halaman Masuk',
+          onPressed: () => Navigator.of(context).pop(true),
         ),
       ],
     );
   }
 
-  Widget _buildLogo() {
-    return Column(
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [_dot(), const SizedBox(width: 6), _dot()],
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'getcam',
-          style: GoogleFonts.poppins(
-            fontSize: 32,
-            fontWeight: FontWeight.w700,
-            color: _primary,
-            letterSpacing: -0.5,
-            height: 1.1,
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _dot() {
-    return Container(
-      width: 6,
-      height: 6,
-      decoration: const BoxDecoration(
-        color: _primary,
-        shape: BoxShape.circle,
-      ),
-    );
-  }
-
-  Widget _buildErrorMessage() {
+  Widget _buildErrorMessage(String message) {
     return Container(
       padding: const EdgeInsets.all(12),
-      margin: const EdgeInsets.only(bottom: 14),
       decoration: BoxDecoration(
-        color: const Color(0xFFFEF2F2),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        color: AppTheme.dangerSoft,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.errorRed.withValues(alpha: 0.25)),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Icon(
             Icons.error_outline_rounded,
-            color: Color(0xFFDC2626),
-            size: 20,
+            size: 18,
+            color: AppTheme.errorRed,
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              _errorMessage!,
+              message,
               style: GoogleFonts.poppins(
-                fontSize: 13,
-                fontWeight: FontWeight.w500,
-                color: const Color(0xFFDC2626),
+                fontSize: 12.5,
+                height: 1.5,
+                color: AppTheme.errorRed,
               ),
             ),
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildInputField({
-    required TextEditingController controller,
-    required String hint,
-    TextInputType? keyboardType,
-    TextInputAction? textInputAction,
-    bool obscureText = false,
-    Widget? suffixIcon,
-    void Function(String)? onFieldSubmitted,
-    String? Function(String?)? validator,
-  }) {
-    return TextFormField(
-      controller: controller,
-      keyboardType: keyboardType,
-      textInputAction: textInputAction,
-      obscureText: obscureText,
-      onFieldSubmitted: onFieldSubmitted,
-      validator: validator,
-      style: GoogleFonts.poppins(fontSize: 14, color: const Color(0xFF374151)),
-      decoration: InputDecoration(
-        hintText: hint,
-        hintStyle: GoogleFonts.poppins(
-          fontSize: 14,
-          color: const Color(0xFF9CA3AF),
-        ),
-        suffixIcon: suffixIcon,
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 16,
-          vertical: 16,
-        ),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide.none,
-        ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: _accent, width: 1.5),
-        ),
-        errorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFFCA5A5)),
-        ),
-        focusedErrorBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFDC2626), width: 1.5),
-        ),
       ),
     );
   }
@@ -452,62 +343,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     required VoidCallback onPressed,
   }) {
     return IconButton(
+      tooltip: obscure ? 'Tampilkan password' : 'Sembunyikan password',
       icon: Icon(
         obscure ? Icons.visibility_off_outlined : Icons.visibility_outlined,
-        color: const Color(0xFF9CA3AF),
+        color: AppTheme.muted,
         size: 20,
       ),
       onPressed: onPressed,
-    );
-  }
-
-  Widget _buildPrimaryButton() {
-    return SizedBox(
-      height: 52,
-      child: ElevatedButton(
-        onPressed: _isLoading
-            ? null
-            : (_step == 1 ? _kirimEmail : _simpanPassword),
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _accent,
-          foregroundColor: Colors.white,
-          disabledBackgroundColor: _accent.withValues(alpha: 0.7),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-        ),
-        child: _isLoading
-            ? const SizedBox(
-                width: 24,
-                height: 24,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2.5,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Text(
-                _step == 1 ? 'Lanjutkan' : 'Simpan Password',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-      ),
-    );
-  }
-
-  Widget _buildBackToLogin() {
-    return TextButton(
-      onPressed: _isLoading ? null : () => Navigator.of(context).pop(false),
-      child: Text(
-        'Kembali ke halaman masuk',
-        style: GoogleFonts.poppins(
-          fontSize: 13,
-          fontWeight: FontWeight.w500,
-          color: const Color(0xFF6B7280),
-        ),
-      ),
     );
   }
 }

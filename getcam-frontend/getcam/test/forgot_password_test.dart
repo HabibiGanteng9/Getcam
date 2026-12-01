@@ -104,6 +104,13 @@ void main() {
     );
   }
 
+  /// Label di atas kolom bukan bagian dari `TextFormField`, jadi tes
+  /// memakai teks petunjuk di dalam kolom.
+  const emailHint = 'nama@email.com';
+  const noHpHint = '08xxxxxxxxxx';
+  const passwordHint = 'Minimal 6 karakter';
+  const confirmHint = 'Ketik ulang password';
+
   group('AuthService lupa password', () {
     test('forgotPassword mengembalikan petunjuk nomor HP', () async {
       final response = await AuthService().forgotPassword(
@@ -167,7 +174,7 @@ void main() {
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Email', 'salah@gmail.com');
+      await isi(tester, emailHint, 'salah@gmail.com');
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
@@ -181,7 +188,7 @@ void main() {
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Email', FakeAuthBackend.email);
+      await isi(tester, emailHint, FakeAuthBackend.email);
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
@@ -196,13 +203,13 @@ void main() {
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Email', FakeAuthBackend.email);
+      await isi(tester, emailHint, FakeAuthBackend.email);
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Nomor HP terdaftar', FakeAuthBackend.noHp);
-      await isi(tester, 'Password baru', 'barupassword');
-      await isi(tester, 'Ulangi password baru', 'bedapassword');
+      await isi(tester, noHpHint, FakeAuthBackend.noHp);
+      await isi(tester, passwordHint, 'barupassword');
+      await isi(tester, confirmHint, 'bedapassword');
 
       await tester.tap(find.text('Simpan Password'));
       await tester.pumpAndSettle();
@@ -220,13 +227,13 @@ void main() {
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Email', FakeAuthBackend.email);
+      await isi(tester, emailHint, FakeAuthBackend.email);
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Nomor HP terdaftar', '081200001111');
-      await isi(tester, 'Password baru', 'barupassword');
-      await isi(tester, 'Ulangi password baru', 'barupassword');
+      await isi(tester, noHpHint, '081200001111');
+      await isi(tester, passwordHint, 'barupassword');
+      await isi(tester, confirmHint, 'barupassword');
 
       await tester.tap(find.text('Simpan Password'));
       await tester.pumpAndSettle();
@@ -241,13 +248,13 @@ void main() {
       await tester.pumpWidget(wrap(const ForgotPasswordScreen()));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Email', FakeAuthBackend.email);
+      await isi(tester, emailHint, FakeAuthBackend.email);
       await tester.tap(find.text('Lanjutkan'));
       await tester.pumpAndSettle();
 
-      await isi(tester, 'Nomor HP terdaftar', FakeAuthBackend.noHp);
-      await isi(tester, 'Password baru', 'barupassword');
-      await isi(tester, 'Ulangi password baru', 'barupassword');
+      await isi(tester, noHpHint, FakeAuthBackend.noHp);
+      await isi(tester, passwordHint, 'barupassword');
+      await isi(tester, confirmHint, 'barupassword');
 
       await tester.tap(find.text('Simpan Password'));
       await tester.pumpAndSettle();
