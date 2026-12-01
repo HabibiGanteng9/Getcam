@@ -350,7 +350,7 @@ class _CategoryChip extends StatelessWidget {
             style: GoogleFonts.poppins(
               fontSize: 12,
               fontWeight: FontWeight.w500,
-              color: selected ? Colors.white : AppTheme.inkSoft,
+              color: selected ? AppTheme.white : AppTheme.inkSoft,
             ),
           ),
         ),

@@ -315,7 +315,7 @@ class _HomeTabState extends State<HomeTab> {
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
                     height: 1.35,
-                    color: Colors.white,
+                    color: AppTheme.white,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -337,7 +337,7 @@ class _HomeTabState extends State<HomeTab> {
                         : widget.onOpenCatalog,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.accentStrong,
-                      foregroundColor: Colors.white,
+                      foregroundColor: AppTheme.white,
                       elevation: 0,
                       minimumSize: const Size(0, 38),
                       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -363,7 +363,7 @@ class _HomeTabState extends State<HomeTab> {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: 0.07),
+              color: AppTheme.white.withValues(alpha: 0.07),
               borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             ),
             child: const Icon(

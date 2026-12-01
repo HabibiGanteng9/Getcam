@@ -172,7 +172,7 @@ class _BranchCard extends StatelessWidget {
                 child: Icon(
                   Icons.storefront_rounded,
                   size: 20,
-                  color: selected ? Colors.white : AppTheme.inkSoft,
+                  color: selected ? AppTheme.white : AppTheme.inkSoft,
                 ),
               ),
               const SizedBox(width: 12),

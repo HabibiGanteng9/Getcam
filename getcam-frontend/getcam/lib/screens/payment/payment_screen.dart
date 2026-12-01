@@ -234,7 +234,7 @@ class _MethodTile extends StatelessWidget {
                 child: Icon(
                   method.icon,
                   size: 18,
-                  color: selected ? Colors.white : AppTheme.inkSoft,
+                  color: selected ? AppTheme.white : AppTheme.inkSoft,
                 ),
               ),
               const SizedBox(width: 12),
