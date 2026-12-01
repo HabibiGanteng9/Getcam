@@ -15,11 +15,19 @@ class BranchService {
   static const String _branchNameKey = 'selected_branch_name';
   static const String _tokenKey = 'auth_token';
 
+  /// Client pengganti untuk pengujian. `null` berarti memakai client asli.
+  static http.Client? overrideClient;
+
+  final http.Client _client;
+
+  BranchService({http.Client? client})
+      : _client = client ?? overrideClient ?? http.Client();
+
   Future<List<dynamic>> getBranches() async {
     final prefs = await SharedPreferences.getInstance();
     final token = prefs.getString(_tokenKey);
 
-    final response = await http.get(
+    final response = await _client.get(
       Uri.parse('${ApiConfig.baseUrl}/branches'),
       headers: {
         'Content-Type': 'application/json',
@@ -28,16 +36,22 @@ class BranchService {
       },
     ).timeout(const Duration(seconds: 10));
 
-    final data = jsonDecode(response.body) as Map<String, dynamic>;
+    Map<String, dynamic>? data;
+    try {
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) data = decoded;
+    } catch (_) {
+      data = null;
+    }
 
     if (response.statusCode == 200) {
-      final branches = data['branches'];
+      final branches = data?['branches'];
       if (branches is List) return branches;
       return const [];
     }
 
     throw Exception(
-      data['message']?.toString() ?? 'Gagal memuat daftar cabang',
+      data?['message']?.toString() ?? 'Gagal memuat daftar cabang',
     );
   }
 

@@ -149,7 +149,7 @@ class AppSectionHeader extends StatelessWidget {
               style: GoogleFonts.poppins(
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
-                color: AppTheme.accent,
+                color: AppTheme.accentStrong,
               ),
             ),
           ),

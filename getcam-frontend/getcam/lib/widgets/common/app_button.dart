@@ -44,7 +44,7 @@ class AppButton extends StatelessWidget {
 
   Color get _background {
     if (secondary) return AppTheme.surface;
-    return destructive ? AppTheme.errorRed : AppTheme.accent;
+    return destructive ? AppTheme.errorRed : AppTheme.accentStrong;
   }
 
   @override
