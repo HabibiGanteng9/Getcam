@@ -172,6 +172,75 @@ class AuthService {
     await prefs.setString(_tokenKey, token);
   }
 
+  /// Profil lengkap pengguna yang sedang masuk, termasuk nomor HP dan alamat.
+  Future<ProfileData> getProfile() async {
+    final token = await getToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception('Sesi habis, silakan masuk kembali');
+    }
+
+    final response = await _client.get(
+      Uri.parse(ApiConfig.profile),
+      headers: {
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 15));
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode == 200 && data['user'] is Map) {
+      return ProfileData.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map),
+      );
+    }
+
+    throw Exception(data['message']?.toString() ?? 'Gagal memuat profil');
+  }
+
+  /// Menyimpan perubahan nama, nomor HP, dan alamat.
+  ///
+  /// Bila berhasil, data sesi lokal ikut diperbarui supaya nama baru langsung
+  /// tampil di seluruh aplikasi.
+  Future<ProfileData> updateProfile({
+    required String username,
+    required String noHp,
+    required String alamat,
+  }) async {
+    final token = await getToken();
+
+    if (token == null || token.isEmpty) {
+      throw Exception('Sesi habis, silakan masuk kembali');
+    }
+
+    final response = await _client.put(
+      Uri.parse(ApiConfig.profile),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'Authorization': 'Bearer $token',
+      },
+      body: jsonEncode({
+        'username': username,
+        'no_hp': noHp,
+        'alamat': alamat,
+      }),
+    ).timeout(const Duration(seconds: 15));
+
+    final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+    if (response.statusCode == 200 && data['user'] is Map) {
+      final profile = ProfileData.fromJson(
+        Map<String, dynamic>.from(data['user'] as Map),
+      );
+      await _saveUser(profile.toUser());
+      return profile;
+    }
+
+    throw Exception(data['message']?.toString() ?? 'Gagal menyimpan profil');
+  }
+
   Future<void> _saveUser(User user) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_userKey, jsonEncode(user.toJson()));

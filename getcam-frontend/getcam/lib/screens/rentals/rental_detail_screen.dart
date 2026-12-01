@@ -1,17 +1,19 @@
-
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../config/theme.dart';
 import '../../services/rental_service.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/common/app_card.dart';
+import '../../widgets/common/app_state_views.dart';
+import '../../widgets/customer/app_top_bar.dart';
+import '../../widgets/customer/product_card.dart';
+import '../../widgets/customer/status_badge.dart';
 
+/// Detail satu penyewaan: status, jadwal, barang, dan rincian biaya.
 class RentalDetailScreen extends StatefulWidget {
   final int rentalId;
 
-  const RentalDetailScreen({
-    super.key,
-    required this.rentalId,
-  });
+  const RentalDetailScreen({super.key, required this.rentalId});
 
   @override
   State<RentalDetailScreen> createState() => _RentalDetailScreenState();
@@ -38,9 +40,7 @@ class _RentalDetailScreenState extends State<RentalDetailScreen> {
     });
 
     try {
-      final response = await _rentalService.getRentalById(
-        widget.rentalId,
-      );
+      final response = await _rentalService.getRentalById(widget.rentalId);
 
       if (!mounted) return;
 
@@ -53,148 +53,211 @@ class _RentalDetailScreenState extends State<RentalDetailScreen> {
       if (!mounted) return;
 
       setState(() {
-        _error = e.toString();
+        _error = e.toString().replaceFirst('Exception: ', '');
         _isLoading = false;
       });
     }
   }
 
- int _toInt(dynamic value) {
-  if (value == null) return 0;
-  if (value is num) return value.round();
-
-  final text = value.toString().trim();
-
-  final decimalValue = double.tryParse(text);
-  if (decimalValue != null) return decimalValue.round();
-
-  final cleaned = text.replaceAll(RegExp(r'[^0-9-]'), '');
-  return int.tryParse(cleaned) ?? 0;
-}
-
-String _formatPrice(dynamic value) {
-  final price = _toInt(value);
-  final digits = price.toString();
-  final buffer = StringBuffer();
-
-  for (int i = 0; i < digits.length; i++) {
-    if (i > 0 && (digits.length - i) % 3 == 0) {
-      buffer.write('.');
-    }
-    buffer.write(digits[i]);
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppTheme.canvas,
+      appBar: const AppTopBar(title: 'Detail Penyewaan'),
+      body: _buildBody(),
+    );
   }
 
-  return 'Rp $buffer';
-}
-
-  String _formatDate(dynamic value) {
-    if (value == null) return '-';
-
-    try {
-      final date = DateTime.parse(value.toString());
-      return '${date.day.toString().padLeft(2, '0')}/'
-          '${date.month.toString().padLeft(2, '0')}/'
-          '${date.year}';
-    } catch (_) {
-      return value.toString();
+  Widget _buildBody() {
+    if (_isLoading) {
+      return ListView(
+        padding: const EdgeInsets.all(20),
+        children: const [
+          AppSkeleton(height: 150, radius: 16),
+          SizedBox(height: 12),
+          AppSkeleton(height: 84, radius: 16),
+          SizedBox(height: 12),
+          AppSkeleton(height: 84, radius: 16),
+        ],
+      );
     }
-  }
 
-  Color _statusColor(String status) {
-    switch (status.toLowerCase()) {
-      case 'paid':
-        return const Color(0xFF2563EB);
-      case 'pending':
-        return const Color(0xFFF59E0B);
-      case 'completed':
-        return const Color(0xFF16A34A);
-      case 'active':
-        return const Color(0xFF0891B2);
-      default:
-        return AppTheme.greyDark;
+    if (_error != null) {
+      return AppErrorState(message: _error!, onRetry: _loadDetail);
     }
-  }
 
-  String _statusLabel(String status) {
-    switch (status.toLowerCase()) {
-      case 'paid':
-        return 'Dibayar';
-      case 'pending':
-        return 'Menunggu Pembayaran';
-      case 'completed':
-        return 'Selesai';
-      case 'active':
-        return 'Sedang Disewa';
-      default:
-        return status;
+    final rental = _rental;
+
+    if (rental == null) {
+      return const AppEmptyState(
+        icon: Icons.receipt_long_outlined,
+        title: 'Data tidak ditemukan',
+        message: 'Penyewaan ini tidak tersedia atau bukan milik akun Anda.',
+      );
     }
-  }
 
-  Widget _buildInfoRow(String label, String value) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return RefreshIndicator(
+      onRefresh: _loadDetail,
+      color: AppTheme.accentStrong,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          Text(
-            label,
-            style: GoogleFonts.poppins(
-              fontSize: 12,
-              color: AppTheme.greyDark,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Flexible(
-            child: Text(
-              value,
-              textAlign: TextAlign.end,
-              style: GoogleFonts.poppins(
-                fontSize: 12,
-                fontWeight: FontWeight.w600,
-                color: AppTheme.primary,
+          _buildHeaderCard(rental),
+          const SizedBox(height: 16),
+          Text('Barang yang Disewa', style: AppTheme.titleSection),
+          const SizedBox(height: 10),
+          if (_products.isEmpty)
+            AppCard(
+              child: Text(
+                'Tidak ada rincian barang pada penyewaan ini.',
+                style: AppTheme.body,
               ),
-            ),
-          ),
+            )
+          else
+            for (final item in _products) ...[
+              _RentalProductCard(
+                product: Map<String, dynamic>.from(item as Map),
+              ),
+              const SizedBox(height: 8),
+            ],
+          const SizedBox(height: 8),
+          _buildCostCard(rental),
         ],
       ),
     );
   }
 
-  Widget _buildProductCard(Map<String, dynamic> product) {
-    final imageUrl = product['foto_product']?.toString();
-    final quantity = _toInt(product['jumlah']);
+  Widget _buildHeaderCard(Map<String, dynamic> rental) {
+    final status = rental['status']?.toString();
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  'Sewa #${rental['id_rental'] ?? '-'}',
+                  style: AppTheme.titleScreen,
+                ),
+              ),
+              RentalStatusBadge(status: status),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            Formatters.tanggalWaktu(rental['created_at']),
+            style: AppTheme.caption,
+          ),
+          const Divider(height: 22, color: AppTheme.line),
+          AppInfoRow(
+            label: 'Cabang',
+            value: rental['nama_cabang']?.toString() ?? '-',
+          ),
+          AppInfoRow(
+            label: 'Alamat',
+            value: rental['alamat_cabang']?.toString() ?? '-',
+          ),
+          AppInfoRow(
+            label: 'Tanggal sewa',
+            value: '${Formatters.tanggalSingkat(rental['tanggal_mulai'])}'
+                ' – ${Formatters.tanggalSingkat(rental['tanggal_selesai'])}',
+          ),
+          if (rental['tanggal_pengembalian'] != null)
+            AppInfoRow(
+              label: 'Dikembalikan',
+              value: Formatters.tanggalSingkat(
+                rental['tanggal_pengembalian'],
+              ),
+            ),
+        ],
       ),
+    );
+  }
+
+  Widget _buildCostCard(Map<String, dynamic> rental) {
+    final totalSewa = Formatters.toInt(rental['total_harga']);
+    final denda = Formatters.toInt(rental['denda']);
+    final totalAkhir = totalSewa + denda;
+
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Rincian Biaya', style: AppTheme.titleSection),
+          const SizedBox(height: 6),
+          AppInfoRow(
+            label: 'Total penyewaan',
+            value: Formatters.rupiah(totalSewa),
+          ),
+          // `rentals.denda` sudah merupakan total denda, jadi hanya
+          // ditampilkan sekali — tidak diulang sebagai "Denda" dan
+          // "Total Denda" seperti versi lama.
+          if (denda > 0)
+            AppInfoRow(
+              label: 'Denda keterlambatan',
+              value: Formatters.rupiah(denda),
+              valueColor: AppTheme.errorRed,
+            ),
+          const Divider(height: 17, color: AppTheme.line),
+          AppInfoRow(
+            label: 'Total dibayar',
+            value: Formatters.rupiah(totalAkhir),
+            strong: true,
+            valueColor: AppTheme.accentStrong,
+          ),
+          if (denda == 0) ...[
+            const SizedBox(height: 6),
+            Text('Tidak ada denda untuk penyewaan ini.', style: AppTheme.caption),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _RentalProductCard extends StatelessWidget {
+  final Map<String, dynamic> product;
+
+  const _RentalProductCard({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    final name = product['nama_product']?.toString() ?? 'Produk';
+    final category = product['nama_category']?.toString() ?? '';
+    final tint = CategoryVisual.color(category);
+    final imageUrl = product['foto_product']?.toString();
+    final quantity = Formatters.toInt(product['jumlah']);
+
+    final fallback = Center(
+      child: Icon(
+        CategoryVisual.icon(category),
+        size: 26,
+        color: tint,
+      ),
+    );
+
+    return AppCard(
+      padding: const EdgeInsets.all(10),
       child: Row(
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(10),
-            child: Container(
-              width: 68,
-              height: 68,
-              color: const Color(0xFFEFF6FF),
-              child: imageUrl != null && imageUrl.isNotEmpty
-                  ? Image.network(
-                      imageUrl,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const Icon(
-                        Icons.camera_alt_outlined,
-                        color: AppTheme.accent,
-                        size: 30,
+          SizedBox(
+            width: 56,
+            height: 56,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: ColoredBox(
+                color: tint.withValues(alpha: 0.08),
+                child: imageUrl == null || imageUrl.isEmpty
+                    ? fallback
+                    : Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => fallback,
                       ),
-                    )
-                  : const Icon(
-                      Icons.camera_alt_outlined,
-                      color: AppTheme.accent,
-                      size: 30,
-                    ),
+              ),
             ),
           ),
           const SizedBox(width: 12),
@@ -203,206 +266,31 @@ String _formatPrice(dynamic value) {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  product['nama_product']?.toString() ?? 'Produk',
-                  style: GoogleFonts.poppins(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    color: AppTheme.primary,
-                  ),
+                  name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTheme.titleCard,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 3),
                 Text(
-                  '$quantity barang',
-                  style: GoogleFonts.poppins(
-                    fontSize: 11,
-                    color: AppTheme.greyDark,
-                  ),
-                ),
-                const SizedBox(height: 5),
-                Text(
-                  _formatPrice(product['subtotal']),
-                  style: GoogleFonts.poppins(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.accent,
-                  ),
+                  '$quantity unit · '
+                  '${Formatters.rupiah(product['harga_per_hari'])}/hari',
+                  style: AppTheme.caption,
                 ),
               ],
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildContent() {
-    final rental = _rental!;
-    final status = rental['status']?.toString() ?? '-';
-
-    return RefreshIndicator(
-      onRefresh: _loadDetail,
-      child: ListView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(20),
-        children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Rental #${rental['id_rental']}',
-                  style: GoogleFonts.poppins(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: AppTheme.primary,
-                  ),
-                ),
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: _statusColor(status).withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Text(
-                    _statusLabel(status),
-                    style: GoogleFonts.poppins(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: _statusColor(status),
-                    ),
-                  ),
-                ),
-                const Divider(height: 28),
-                _buildInfoRow(
-                  'Cabang',
-                  rental['nama_cabang']?.toString() ?? '-',
-                ),
-                _buildInfoRow(
-                  'Alamat',
-                  rental['alamat_cabang']?.toString() ?? '-',
-                ),
-                _buildInfoRow(
-                  'Tanggal Mulai',
-                  _formatDate(rental['tanggal_mulai']),
-                ),
-                _buildInfoRow(
-                  'Tanggal Selesai',
-                  _formatDate(rental['tanggal_selesai']),
-                ),
-                _buildInfoRow(
-                  'Tanggal Pengembalian',
-                  _formatDate(rental['tanggal_pengembalian']),
-                ),
-                _buildInfoRow(
-                  'Tanggal Transaksi',
-                  _formatDate(rental['created_at']),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 20),
+          const SizedBox(width: 8),
           Text(
-            'Barang yang Disewa',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-              color: AppTheme.primary,
-            ),
-          ),
-          const SizedBox(height: 12),
-          if (_products.isEmpty)
-            Text(
-              'Tidak ada detail barang.',
-              style: GoogleFonts.poppins(fontSize: 12),
-            )
-          else
-            ..._products.map(
-              (item) => _buildProductCard(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            ),
-          const SizedBox(height: 8),
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFFE2E8F0)),
-            ),
-            child: Column(
-              children: [
-                _buildInfoRow(
-                  'Total Penyewaan',
-                  _formatPrice(rental['total_harga']),
-                ),
-                _buildInfoRow(
-                  'Denda',
-                  _formatPrice(rental['denda']),
-                ),
-                const Divider(height: 24),
-                _buildInfoRow(
-                  'Total Denda',
-                  _formatPrice(rental['denda']),
-                ),
-              ],
+            Formatters.rupiah(product['subtotal']),
+            style: AppTheme.tabular(
+              fontSize: 12.5,
+              weight: FontWeight.w600,
+              color: AppTheme.accentStrong,
             ),
           ),
         ],
       ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppTheme.background,
-      appBar: AppBar(
-        title: Text(
-          'Detail Penyewaan',
-          style: GoogleFonts.poppins(
-            fontSize: 17,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.primary,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        foregroundColor: AppTheme.primary,
-        elevation: 0,
-      ),
-      body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
-          : _error != null
-              ? Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(
-                        'Gagal memuat detail penyewaan',
-                        style: GoogleFonts.poppins(
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: _loadDetail,
-                        child: const Text('Coba Lagi'),
-                      ),
-                    ],
-                  ),
-                )
-              : _rental == null
-                  ? const Center(child: Text('Data penyewaan tidak ditemukan'))
-                  : _buildContent(),
     );
   }
 }
