@@ -26,7 +26,8 @@ menyelesaikan sewa atau mengurus stok, bukan untuk mengagumi layar.
 | `line` | `#E2E8F0` | Garis rambut, batas kartu |
 | `surface` | `#FFFFFF` | Latar utama, kartu |
 | `canvas` | `#F8FAFC` | Latar halaman, blok sekunder |
-| `accent` | `#2563EB` | Tombol utama, tautan, pilihan aktif |
+| `accent` | `#3B82F6` | Biru identitas: isian besar, ilustrasi, penanda merek |
+| `accentStrong` | `#2563EB` | Tombol utama, tautan, pilihan aktif (kontras 5.2:1) |
 | `accentSoft` | `#EFF6FF` | Latar pilihan aktif, catatan info |
 | `success` | `#16A34A` | Lunas, selesai, berhasil |
 | `successSoft` | `#F0FDF4` | Latar badge sukses |
@@ -71,18 +72,18 @@ Angka uang memakai `fontFeatures: tabularFigures` agar kolom nominal rata.
   kanan. Tanpa judul tengah pada layar beranda; layar dalam memakai tombol
   kembali dan judul.
 - **Bottom nav** — empat butir: Beranda, Katalog, Riwayat, Profil. Ikon terisi
-  saat aktif, warna `accent`; label 10 px.
+  saat aktif, warna `accentStrong`; label 10 px.
 - **Kartu produk** — gambar 4:3 dengan radius 12, nama dua baris, harga per hari,
   dan stok tersisa. Baris daftar memakai gambar 64×64.
-- **Chip filter** — pil dengan batas `line`; yang aktif berlatar `accent` dan
+- **Chip filter** — pil dengan batas `line`; yang aktif berlatar `accentStrong` dan
   teks putih.
 - **Badge status** — pil kecil `*Soft` + teks pekat + titik 6 px.
 - **Baris ringkasan** — label `muted` di kiri, nilai `ink` di kanan, tinggi 28.
-- **Tombol utama** — penuh lebar, `accent`, radius 12, teks putih 15/600.
+- **Tombol utama** — penuh lebar, `accentStrong`, radius 12, teks putih 15/600.
 - **Tombol sekunder** — garis `line`, teks `ink`.
 - **Keadaan kosong / gagal** — ikon dalam lingkaran 64 px berlatar `canvas`,
   judul 15/600, keterangan 12 `muted`, satu tombol tindakan.
-- **Langkah** — penanda 1–2–3 berupa garis mendatar; langkah aktif `accent`,
+- **Langkah** — penanda 1–2–3 berupa garis mendatar; langkah aktif `accentStrong`,
   selesai `success`, belum `line`.
 
 ## Motion

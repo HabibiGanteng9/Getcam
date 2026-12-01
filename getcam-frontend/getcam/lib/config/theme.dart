@@ -1,4 +1,4 @@
-﻿import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 /// Design system GetCam.
@@ -19,17 +19,35 @@ class AppTheme {
   static const Color surface = Color(0xFFFFFFFF);
   static const Color canvas = Color(0xFFF8FAFC);
 
-  static const Color accent = Color(0xFF2563EB);
+  /// Biru identitas GetCam. Dipakai untuk isian besar, ilustrasi, dan
+  /// penanda merek.
+  static const Color accent = Color(0xFF3B82F6);
+
+  /// Satu tingkat lebih pekat dari [accent], untuk tombol, tautan, dan teks
+  /// aktif. Kontras dengan putih 5.2:1; [accent] hanya 3.7:1 sehingga tidak
+  /// layak dipakai sebagai latar teks putih.
+  static const Color accentStrong = Color(0xFF2563EB);
+
   static const Color accentSoft = Color(0xFFEFF6FF);
+
+  /// Batas tipis untuk blok berlatar [accentSoft].
+  static const Color accentLine = Color(0xFFBFDBFE);
 
   static const Color successGreen = Color(0xFF16A34A);
   static const Color successSoft = Color(0xFFF0FDF4);
+  static const Color successLine = Color(0xFFBBF7D0);
 
   static const Color warning = Color(0xFFB45309);
   static const Color warningSoft = Color(0xFFFFFBEB);
+  static const Color warningLine = Color(0xFFFDE68A);
 
   static const Color errorRed = Color(0xFFDC2626);
   static const Color dangerSoft = Color(0xFFFEF2F2);
+  static const Color dangerLine = Color(0xFFFECACA);
+
+  /// Status netral-informatif (mis. sewa sedang berjalan).
+  static const Color info = Color(0xFF0E7490);
+  static const Color infoSoft = Color(0xFFECFEFF);
 
   // Nama lama dipertahankan agar layar admin yang belum disentuh tetap jalan.
   static const Color grey = Color(0xFF94A3B8);
@@ -155,7 +173,7 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: accent,
+          backgroundColor: accentStrong,
           foregroundColor: white,
           disabledBackgroundColor: const Color(0xFFBFDBFE),
           disabledForegroundColor: white,
@@ -188,7 +206,7 @@ class AppTheme {
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: accent,
+          foregroundColor: accentStrong,
           textStyle: GoogleFonts.poppins(
             fontSize: 13,
             fontWeight: FontWeight.w600,
@@ -245,7 +263,7 @@ class AppTheme {
       ),
       chipTheme: ChipThemeData(
         backgroundColor: surface,
-        selectedColor: accent,
+        selectedColor: accentStrong,
         side: const BorderSide(color: line),
         shape: const StadiumBorder(),
         labelStyle: GoogleFonts.poppins(

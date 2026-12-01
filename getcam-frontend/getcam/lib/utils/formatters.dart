@@ -146,11 +146,11 @@ class Formatters {
   static Color statusRentalColor(String? status) {
     switch ((status ?? '').toLowerCase()) {
       case 'pending':
-        return const Color(0xFFF59E0B);
+        return AppTheme.warning;
       case 'paid':
-        return const Color(0xFF2563EB);
+        return AppTheme.accentStrong;
       case 'active':
-        return const Color(0xFF0891B2);
+        return AppTheme.secondary;
       case 'completed':
         return AppTheme.successGreen;
       case 'cancelled':
