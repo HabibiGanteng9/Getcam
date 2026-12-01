@@ -136,7 +136,7 @@ class AdminFilterChips extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? AppTheme.surface : AppTheme.greyDark,
+                  color: isSelected ? AppTheme.white : AppTheme.greyDark,
                 ),
               ),
             ),
