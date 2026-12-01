@@ -325,7 +325,7 @@ class _HomeTabState extends State<HomeTab> {
                   style: GoogleFonts.poppins(
                     fontSize: 11,
                     height: 1.5,
-                    color: const Color(0xFFCBD5E1),
+                    color: AppTheme.onPrimaryMuted,
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -369,7 +369,7 @@ class _HomeTabState extends State<HomeTab> {
             child: const Icon(
               Icons.camera_alt_rounded,
               size: 34,
-              color: Color(0xFF93C5FD),
+              color: AppTheme.onPrimaryAccent,
             ),
           ),
         ],

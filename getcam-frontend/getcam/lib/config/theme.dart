@@ -49,6 +49,10 @@ class AppTheme {
   static const Color info = Color(0xFF0E7490);
   static const Color infoSoft = Color(0xFFECFEFF);
 
+  /// Teks dan ikon di atas latar [primary].
+  static const Color onPrimaryMuted = Color(0xFFCBD5E1);
+  static const Color onPrimaryAccent = Color(0xFF93C5FD);
+
   // Nama lama dipertahankan agar layar admin yang belum disentuh tetap jalan.
   static const Color grey = Color(0xFF94A3B8);
   static const Color greyDark = Color(0xFF64748B);
