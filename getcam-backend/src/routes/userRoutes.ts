@@ -1,6 +1,7 @@
 import express from 'express'
 import {
     getProfile,
+    updateProfile,
     getUsers,
     getUserById,
     updateUserRole
@@ -11,6 +12,7 @@ import { adminMiddleware } from '../middleware/adminMiddleware.ts'
 const router = express.Router()
 
 router.get('/profile', authMiddleware, getProfile)
+router.put('/profile', authMiddleware, updateProfile)
 
 // Wajib didaftarkan sebelum `/:id`, kalau tidak Express menganggap
 // "profile" sebagai id pengguna.

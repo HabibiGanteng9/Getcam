@@ -33,6 +33,89 @@ export const getProfile = async (req: Request, res: Response) => {
     }
 }
 
+/**
+ * Memperbarui profil pengguna yang sedang masuk.
+ *
+ * Hanya kolom yang memang boleh diubah sendiri: `username`, `no_hp`, `alamat`.
+ * Email tidak diubah karena dipakai untuk masuk dan wajib unik — bila suatu
+ * saat perlu, harus lewat alur verifikasi tersendiri.
+ */
+export const updateProfile = async (req: Request, res: Response) => {
+    try {
+        const userId = Number((req as any).user.id_user)
+
+        if (!Number.isInteger(userId) || userId <= 0) {
+            return res.status(401).json({
+                message: 'Sesi tidak valid, silakan masuk kembali'
+            })
+        }
+
+        const username = typeof req.body?.username === 'string'
+            ? req.body.username.trim()
+            : ''
+        const noHp = typeof req.body?.no_hp === 'string'
+            ? req.body.no_hp.trim()
+            : ''
+        const alamat = typeof req.body?.alamat === 'string'
+            ? req.body.alamat.trim()
+            : ''
+
+        if (!username) {
+            return res.status(400).json({
+                message: 'Nama pengguna wajib diisi'
+            })
+        }
+
+        if (username.length < 3) {
+            return res.status(400).json({
+                message: 'Nama pengguna minimal 3 karakter'
+            })
+        }
+
+        if (noHp && noHp.replace(/\D/g, '').length < 9) {
+            return res.status(400).json({
+                message: 'Nomor HP tidak valid'
+            })
+        }
+
+        const [users]: any = await pool.execute(
+            `SELECT id_user FROM users WHERE id_user = ?`,
+            [userId]
+        )
+
+        if (users.length === 0) {
+            return res.status(404).json({
+                message: 'Pengguna tidak ditemukan'
+            })
+        }
+
+        await pool.execute(
+            `UPDATE users
+            SET username = ?, no_hp = ?, alamat = ?
+            WHERE id_user = ?`,
+            [username, noHp || null, alamat || null, userId]
+        )
+
+        const [updated]: any = await pool.execute(
+            `SELECT id_user, username, email, no_hp, alamat, role, created_at
+            FROM users
+            WHERE id_user = ?`,
+            [userId]
+        )
+
+        return res.status(200).json({
+            message: 'Profil berhasil diperbarui',
+            user: updated[0]
+        })
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            message: 'Terjadi kesalahan pada server'
+        })
+    }
+}
+
 // Daftar seluruh pengguna untuk admin.
 // Password tidak pernah ikut dikirim.
 export const getUsers = async (req: Request, res: Response) => {
