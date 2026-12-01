@@ -59,3 +59,21 @@ class AuthResponse {
     );
   }
 }
+
+/// Respons langkah pertama lupa password (`POST /auth/forgot-password`).
+class ForgotPasswordResponse {
+  final String message;
+
+  /// Nomor HP tersamar, mis. `0812******88`.
+  final String? phoneHint;
+  final int? statusCode;
+
+  const ForgotPasswordResponse({
+    required this.message,
+    this.phoneHint,
+    this.statusCode,
+  });
+
+  bool get isSuccess =>
+      statusCode != null && statusCode! >= 200 && statusCode! < 300;
+}

@@ -12,5 +12,7 @@ class ApiConfig {
 
   static String get authLogin => '$baseUrl/auth/login';
   static String get authRegister => '$baseUrl/auth/register';
+  static String get authForgotPassword => '$baseUrl/auth/forgot-password';
+  static String get authResetPassword => '$baseUrl/auth/reset-password';
   static String get products => '$baseUrl/products';
 }

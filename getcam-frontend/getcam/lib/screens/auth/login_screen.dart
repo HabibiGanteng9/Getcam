@@ -3,6 +3,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../config/theme.dart';
 import '../../services/auth_service.dart';
 import '../../utils/home_router.dart';
+import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -67,17 +68,21 @@ class _LoginScreenState extends State<LoginScreen> {
     return Align(
       alignment: Alignment.centerRight,
       child: TextButton(
-        onPressed: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Fitur lupa password belum tersedia. Hubungi admin untuk bantuan.',
-                style: GoogleFonts.poppins(),
-              ),
-              behavior: SnackBarBehavior.floating,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        onPressed: () async {
+          final berhasil = await Navigator.of(context).push<bool>(
+            MaterialPageRoute(
+              builder: (_) => const ForgotPasswordScreen(),
             ),
           );
+
+          if (!mounted) return;
+
+          // Password sudah diganti: kosongkan kolom agar user tidak
+          // menekan masuk dengan password lama.
+          if (berhasil == true) {
+            _passwordController.clear();
+            setState(() => _errorMessage = null);
+          }
         },
         child: Text(
           'Lupa Password?',

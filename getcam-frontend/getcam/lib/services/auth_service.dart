@@ -8,6 +8,14 @@ class AuthService {
   static const String _tokenKey = 'auth_token';
   static const String _userKey = 'user_data';
 
+  /// Client pengganti untuk pengujian. `null` berarti memakai client asli.
+  static http.Client? overrideClient;
+
+  final http.Client _client;
+
+  AuthService({http.Client? client})
+      : _client = client ?? overrideClient ?? http.Client();
+
   Future<AuthResponse> register({
     required String username,
     required String email,
@@ -16,7 +24,7 @@ class AuthService {
     String? alamat,
   }) async {
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse(ApiConfig.authRegister),
         headers: {
           'Content-Type': 'application/json',
@@ -55,7 +63,7 @@ class AuthService {
     required String password,
   }) async {
     try {
-      final response = await http.post(
+      final response = await _client.post(
         Uri.parse(ApiConfig.authLogin),
         headers: {
           'Content-Type': 'application/json',
@@ -89,6 +97,73 @@ class AuthService {
       return AuthResponse(
         message: 'Terjadi kesalahan: ${e.toString()}',
       );
+    }
+  }
+
+  /// Langkah 1 lupa password: memastikan email terdaftar.
+  ///
+  /// Bila berhasil, `phoneHint` berisi nomor HP tersamar untuk verifikasi.
+  Future<ForgotPasswordResponse> forgotPassword({
+    required String email,
+  }) async {
+    try {
+      final response = await _client.post(
+        Uri.parse(ApiConfig.authForgotPassword),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({'email': email}),
+      ).timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+      return ForgotPasswordResponse(
+        message: data['message'] as String? ?? 'Terjadi kesalahan',
+        phoneHint: data['no_hp_hint'] as String?,
+        statusCode: response.statusCode,
+      );
+    } on http.ClientException {
+      return const ForgotPasswordResponse(
+        message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
+    } catch (e) {
+      return ForgotPasswordResponse(
+        message: 'Terjadi kesalahan: ${e.toString()}',
+      );
+    }
+  }
+
+  /// Langkah 2 lupa password: menyimpan password baru setelah email dan
+  /// nomor HP terdaftar cocok.
+  Future<AuthResponse> resetPassword({
+    required String email,
+    required String noHp,
+    required String password,
+  }) async {
+    try {
+      final response = await _client.post(
+        Uri.parse(ApiConfig.authResetPassword),
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: jsonEncode({
+          'email': email,
+          'no_hp': noHp,
+          'password': password,
+        }),
+      ).timeout(const Duration(seconds: 15));
+
+      final data = jsonDecode(response.body) as Map<String, dynamic>;
+
+      return AuthResponse.fromJson(data, statusCode: response.statusCode);
+    } on http.ClientException {
+      return AuthResponse(
+        message: 'Tidak dapat terhubung ke server. Periksa koneksi internet Anda.',
+      );
+    } catch (e) {
+      return AuthResponse(message: 'Terjadi kesalahan: ${e.toString()}');
     }
   }
 
