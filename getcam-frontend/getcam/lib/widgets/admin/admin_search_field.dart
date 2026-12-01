@@ -70,19 +70,19 @@ class _AdminSearchFieldState extends State<AdminSearchField> {
                 ),
           isDense: true,
           filled: true,
-          fillColor: Colors.white,
+          fillColor: AppTheme.surface,
           contentPadding: const EdgeInsets.symmetric(vertical: 8),
           border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            borderSide: const BorderSide(color: AppTheme.line),
           ),
           enabledBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            borderSide: const BorderSide(color: AppTheme.line),
           ),
           focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: AppTheme.accent, width: 1.5),
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+            borderSide: const BorderSide(color: AppTheme.accentStrong, width: 1.5),
           ),
         ),
       ),
@@ -123,12 +123,12 @@ class AdminFilterChips extends StatelessWidget {
               padding: const EdgeInsets.symmetric(horizontal: 14),
               alignment: Alignment.center,
               decoration: BoxDecoration(
-                color: isSelected ? AppTheme.accent : Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                color: isSelected ? AppTheme.accentStrong : AppTheme.surface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 border: Border.all(
                   color: isSelected
-                      ? AppTheme.accent
-                      : const Color(0xFFE2E8F0),
+                      ? AppTheme.accentStrong
+                      : AppTheme.line,
                 ),
               ),
               child: Text(
@@ -136,7 +136,7 @@ class AdminFilterChips extends StatelessWidget {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppTheme.greyDark,
+                  color: isSelected ? AppTheme.surface : AppTheme.greyDark,
                 ),
               ),
             ),

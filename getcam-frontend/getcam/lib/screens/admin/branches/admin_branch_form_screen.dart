@@ -94,7 +94,7 @@ class _AdminBranchFormScreenState extends State<AdminBranchFormScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
@@ -148,7 +148,7 @@ class _AdminBranchFormScreenState extends State<AdminBranchFormScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppTheme.white,
                         ),
                       )
                     : Text(
@@ -190,20 +190,20 @@ class _AdminBranchFormScreenState extends State<AdminBranchFormScreen> {
         ),
         hintStyle: GoogleFonts.poppins(fontSize: 12, color: AppTheme.grey),
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppTheme.surface,
         contentPadding:
             const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+          borderSide: const BorderSide(color: AppTheme.line),
         ),
         enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+          borderSide: const BorderSide(color: AppTheme.line),
         ),
         focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppTheme.accent, width: 1.5),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+          borderSide: const BorderSide(color: AppTheme.accentStrong, width: 1.5),
         ),
       ),
       validator: (value) {

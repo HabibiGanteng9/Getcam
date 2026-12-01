@@ -71,7 +71,7 @@ class _AdminShellState extends State<AdminShell> {
         body: Row(
           children: [
             _buildRail(),
-            const VerticalDivider(width: 1, color: Color(0xFFE2E8F0)),
+            const VerticalDivider(width: 1, color: AppTheme.line),
             Expanded(child: SafeArea(child: body)),
           ],
         ),
@@ -82,11 +82,11 @@ class _AdminShellState extends State<AdminShell> {
       key: _scaffoldKey,
       backgroundColor: AppTheme.background,
       drawer: Drawer(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         child: SafeArea(child: _buildDrawerContent()),
       ),
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         elevation: 0,
         surfaceTintColor: Colors.transparent,
         leading: IconButton(
@@ -130,7 +130,7 @@ class _AdminShellState extends State<AdminShell> {
 
   Widget _buildRail() {
     return NavigationRail(
-      backgroundColor: Colors.white,
+      backgroundColor: AppTheme.surface,
       selectedIndex: _selectedIndex,
       onDestinationSelected: (index) => setState(() {
         _selectedIndex = index;
@@ -143,14 +143,14 @@ class _AdminShellState extends State<AdminShell> {
           label: Text(menu.label),
         );
       }).toList(),
-      indicatorColor: AppTheme.accent.withValues(alpha: 0.12),
-      selectedIconTheme: const IconThemeData(color: AppTheme.accent, size: 22),
+      indicatorColor: AppTheme.accentStrong.withValues(alpha: 0.12),
+      selectedIconTheme: const IconThemeData(color: AppTheme.accentStrong, size: 22),
       unselectedIconTheme:
           const IconThemeData(color: AppTheme.grey, size: 22),
       selectedLabelTextStyle: GoogleFonts.poppins(
         fontSize: 11,
         fontWeight: FontWeight.w600,
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
       ),
       unselectedLabelTextStyle: GoogleFonts.poppins(
         fontSize: 11,
@@ -217,7 +217,7 @@ class _AdminShellState extends State<AdminShell> {
             children: [
               CircleAvatar(
                 radius: 20,
-                backgroundColor: AppTheme.accent.withValues(alpha: 0.12),
+                backgroundColor: AppTheme.accentStrong.withValues(alpha: 0.12),
                 child: Text(
                   widget.user.username.isNotEmpty
                       ? widget.user.username[0].toUpperCase()
@@ -225,7 +225,7 @@ class _AdminShellState extends State<AdminShell> {
                   style: GoogleFonts.poppins(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.accent,
+                    color: AppTheme.accentStrong,
                   ),
                 ),
               ),
@@ -268,11 +268,11 @@ class _AdminShellState extends State<AdminShell> {
               return ListTile(
                 dense: true,
                 selected: selected,
-                selectedTileColor: AppTheme.accent.withValues(alpha: 0.08),
+                selectedTileColor: AppTheme.accentStrong.withValues(alpha: 0.08),
                 leading: Icon(
                   menu.icon,
                   size: 20,
-                  color: selected ? AppTheme.accent : AppTheme.greyDark,
+                  color: selected ? AppTheme.accentStrong : AppTheme.greyDark,
                 ),
                 title: Text(
                   menu.label,
@@ -280,7 +280,7 @@ class _AdminShellState extends State<AdminShell> {
                     fontSize: 12,
                     fontWeight:
                         selected ? FontWeight.w600 : FontWeight.w500,
-                    color: selected ? AppTheme.accent : AppTheme.primary,
+                    color: selected ? AppTheme.accentStrong : AppTheme.primary,
                   ),
                 ),
                 onTap: () {
@@ -340,7 +340,7 @@ class _AdminShellState extends State<AdminShell> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         title: Text(
           'Keluar dari Akun?',
@@ -359,9 +359,9 @@ class _AdminShellState extends State<AdminShell> {
             onPressed: () => Navigator.pop(dialogContext, true),
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.errorRed,
-              foregroundColor: Colors.white,
+              foregroundColor: AppTheme.white,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(8),
+                borderRadius: BorderRadius.circular(AppTheme.radiusBadge),
               ),
             ),
             child: Text('Keluar', style: GoogleFonts.poppins()),

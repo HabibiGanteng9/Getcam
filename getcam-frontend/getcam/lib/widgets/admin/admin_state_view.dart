@@ -54,7 +54,7 @@ class AdminStateView extends StatelessWidget {
     if (isEmpty) {
       return _buildMessage(
         icon: emptyIcon,
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
         title: emptyTitle,
         message: emptyMessage,
       );

@@ -203,7 +203,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
           context: context,
           builder: (dialogContext) => AlertDialog(
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(AppTheme.radiusCard),
             ),
             title: Text(
               'Produk dibuat, stok gagal disimpan',
@@ -249,7 +249,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
         content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         ),
       ),
     );
@@ -260,7 +260,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
@@ -342,7 +342,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
                         height: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppTheme.white,
                         ),
                       )
                     : Text(
@@ -367,18 +367,18 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Row(
         children: [
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             child: Container(
               width: 84,
               height: 84,
-              color: const Color(0xFFEFF6FF),
+              color: AppTheme.accentSoft,
               child: hasPhoto
                   ? Image.network(
                       _fotoUrl!,
@@ -390,7 +390,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
                     )
                   : const Icon(
                       Icons.camera_alt_outlined,
-                      color: AppTheme.accent,
+                      color: AppTheme.accentStrong,
                       size: 30,
                     ),
             ),
@@ -579,20 +579,20 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
       ),
       hintStyle: GoogleFonts.poppins(fontSize: 12, color: AppTheme.grey),
       filled: true,
-      fillColor: Colors.white,
+      fillColor: AppTheme.surface,
       contentPadding:
           const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        borderSide: const BorderSide(color: AppTheme.line),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: Color(0xFFE2E8F0)),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        borderSide: const BorderSide(color: AppTheme.line),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(12),
-        borderSide: const BorderSide(color: AppTheme.accent, width: 1.5),
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        borderSide: const BorderSide(color: AppTheme.accentStrong, width: 1.5),
       ),
     );
   }

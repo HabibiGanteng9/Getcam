@@ -98,7 +98,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
       context: context,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         title: Text(
           'Ubah Stok',
@@ -128,9 +128,9 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
               decoration: InputDecoration(
                 labelText: 'Jumlah stok',
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: AppTheme.surface,
                 border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 ),
               ),
             ),
@@ -263,7 +263,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
         content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         ),
       ),
     );
@@ -274,7 +274,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
@@ -306,7 +306,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
     final filtered = _filtered;
 
     return RefreshIndicator(
-      color: AppTheme.accent,
+      color: AppTheme.accentStrong,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -348,16 +348,16 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
     return Container(
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         children: [
           const Icon(
             Icons.warehouse_outlined,
             size: 40,
-            color: AppTheme.accent,
+            color: AppTheme.accentStrong,
           ),
           const SizedBox(height: 12),
           Text(
@@ -400,9 +400,9 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Row(
         children: [
@@ -411,7 +411,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
             child: Container(
               width: 48,
               height: 48,
-              color: const Color(0xFFEFF6FF),
+              color: AppTheme.accentSoft,
               child: foto != null && foto.isNotEmpty
                   ? Image.network(
                       foto,
@@ -419,13 +419,13 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
                       errorBuilder: (_, _, _) => const Icon(
                         Icons.camera_alt_outlined,
                         size: 20,
-                        color: AppTheme.accent,
+                        color: AppTheme.accentStrong,
                       ),
                     )
                   : const Icon(
                       Icons.camera_alt_outlined,
                       size: 20,
-                      color: AppTheme.accent,
+                      color: AppTheme.accentStrong,
                     ),
             ),
           ),
@@ -639,19 +639,19 @@ class _AddProductSheetState extends State<_AddProductSheet> {
                       return Container(
                         margin: const EdgeInsets.only(bottom: 8),
                         decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(12),
+                          color: AppTheme.surface,
+                          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                           border: Border.all(
                             color: selected
-                                ? AppTheme.accent
-                                : const Color(0xFFE2E8F0),
+                                ? AppTheme.accentStrong
+                                : AppTheme.line,
                             width: selected ? 1.5 : 1,
                           ),
                         ),
                         child: ListTile(
                           dense: true,
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                           ),
                           title: Text(
                             product.nama,
@@ -671,7 +671,7 @@ class _AddProductSheetState extends State<_AddProductSheet> {
                                 : Icons.radio_button_unchecked,
                             size: 18,
                             color: selected
-                                ? AppTheme.accent
+                                ? AppTheme.accentStrong
                                 : AppTheme.grey,
                           ),
                           onTap: () => setState(() => _selected = product),
@@ -683,7 +683,7 @@ class _AddProductSheetState extends State<_AddProductSheet> {
           Container(
             padding: const EdgeInsets.all(20),
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppTheme.surface,
               borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
             ),
             child: Column(
@@ -711,10 +711,10 @@ class _AddProductSheetState extends State<_AddProductSheet> {
                         style: GoogleFonts.poppins(fontSize: 13),
                         decoration: InputDecoration(
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: AppTheme.surface,
                           contentPadding: EdgeInsets.zero,
                           border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(10),
+                            borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                           ),
                         ),
                       ),

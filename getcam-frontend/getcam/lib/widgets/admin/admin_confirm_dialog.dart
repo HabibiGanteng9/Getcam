@@ -46,7 +46,7 @@ class AdminConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusCard)),
       title: Text(
         title,
         style: GoogleFonts.poppins(
@@ -72,8 +72,8 @@ class AdminConfirmDialog extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(10),
               decoration: BoxDecoration(
-                color: const Color(0xFFFEF3C7),
-                borderRadius: BorderRadius.circular(10),
+                color: AppTheme.warningSoft,
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -81,7 +81,7 @@ class AdminConfirmDialog extends StatelessWidget {
                   const Icon(
                     Icons.info_outline_rounded,
                     size: 16,
-                    color: Color(0xFFB45309),
+                    color: AppTheme.warning,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -90,7 +90,7 @@ class AdminConfirmDialog extends StatelessWidget {
                       style: GoogleFonts.poppins(
                         fontSize: 11,
                         height: 1.4,
-                        color: const Color(0xFF92400E),
+                        color: AppTheme.warning,
                       ),
                     ),
                   ),
@@ -115,11 +115,11 @@ class AdminConfirmDialog extends StatelessWidget {
           onPressed: () => Navigator.pop(context, true),
           style: ElevatedButton.styleFrom(
             backgroundColor:
-                destructive ? AppTheme.errorRed : AppTheme.accent,
-            foregroundColor: Colors.white,
+                destructive ? AppTheme.errorRed : AppTheme.accentStrong,
+            foregroundColor: AppTheme.white,
             elevation: 0,
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             ),
           ),
           child: Text(

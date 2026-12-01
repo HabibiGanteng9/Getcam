@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../config/theme.dart';
 import '../../utils/formatters.dart';
 
 /// Label status berwarna, dipakai di daftar produk, cabang, dan penyewaan.
@@ -44,7 +45,7 @@ class StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(AppTheme.radiusBadge),
       ),
       child: Text(
         label,

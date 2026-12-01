@@ -86,7 +86,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: RefreshIndicator(
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
         onRefresh: _load,
         child: AdminStateView(
           isLoading: _isLoading,
@@ -135,14 +135,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'Total Produk',
         value: '${stats.totalProduk}',
         icon: Icons.inventory_2_outlined,
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
         hint: '${stats.totalProdukAktif} aktif',
       ),
       AdminStatCard(
         label: 'Total Transaksi',
         value: '${stats.totalTransaksi}',
         icon: Icons.receipt_long_outlined,
-        color: const Color(0xFF8B5CF6),
+        color: AppTheme.accent,
         hint: '${stats.rentalAktif} berjalan',
       ),
       AdminStatCard(
@@ -163,7 +163,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         label: 'Total Pengguna',
         value: '${stats.totalPengguna}',
         icon: Icons.people_outline_rounded,
-        color: const Color(0xFF0891B2),
+        color: AppTheme.secondary,
         hint: '${stats.totalAdmin} administrator',
       ),
     ];
@@ -200,9 +200,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -230,7 +230,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 decoration: BoxDecoration(
                   color: Formatters.statusRentalColor(status)
                       .withValues(alpha: 0.08),
-                  borderRadius: BorderRadius.circular(10),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,13 +262,13 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               _buildMiniSummary(
                 'Menunggu',
                 '${stats.rentalMenunggu}',
-                const Color(0xFFF59E0B),
+                AppTheme.warning,
               ),
               const SizedBox(width: 10),
               _buildMiniSummary(
                 'Berjalan',
                 '${stats.rentalAktif}',
-                const Color(0xFF0891B2),
+                AppTheme.secondary,
               ),
               const SizedBox(width: 10),
               _buildMiniSummary(
@@ -289,7 +289,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
         decoration: BoxDecoration(
           color: color.withValues(alpha: 0.08),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -333,9 +333,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -369,7 +369,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
 
   Widget _buildRecentTile(AdminRental rental) {
     return InkWell(
-      borderRadius: BorderRadius.circular(10),
+      borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       onTap: () {
         Navigator.push(
           context,
@@ -419,7 +419,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
-                    color: AppTheme.accent,
+                    color: AppTheme.accentStrong,
                   ),
                 ),
                 const SizedBox(height: 4),
@@ -437,9 +437,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        color: AppTheme.accentSoft,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.accentLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,7 +447,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
           const Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: AppTheme.accent,
+            color: AppTheme.accentStrong,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -458,7 +458,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 height: 1.5,
-                color: const Color(0xFF1E40AF),
+                color: AppTheme.accentStrong,
               ),
             ),
           ),

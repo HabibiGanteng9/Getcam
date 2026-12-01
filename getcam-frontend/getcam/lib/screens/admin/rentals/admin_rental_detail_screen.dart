@@ -127,13 +127,13 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
       barrierDismissible: false,
       builder: (dialogContext) => AlertDialog(
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         ),
         icon: Icon(
           totalDenda > 0 ? Icons.warning_amber_rounded : Icons.check_circle,
           size: 52,
           color: totalDenda > 0
-              ? const Color(0xFFF59E0B)
+              ? AppTheme.warning
               : AppTheme.successGreen,
         ),
         title: Text(
@@ -174,8 +174,8 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext),
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.accent,
-              foregroundColor: Colors.white,
+              backgroundColor: AppTheme.accentStrong,
+              foregroundColor: AppTheme.white,
             ),
             child: const Text('Selesai'),
           ),
@@ -222,7 +222,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppTheme.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         title: Text(
@@ -279,7 +279,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
                         height: 18,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: Colors.white,
+                          color: AppTheme.white,
                         ),
                       )
                     : const Icon(Icons.assignment_turned_in_outlined, size: 20),
@@ -305,9 +305,9 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -340,7 +340,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
             children: [
               CircleAvatar(
                 radius: 18,
-                backgroundColor: AppTheme.accent.withValues(alpha: 0.12),
+                backgroundColor: AppTheme.accentStrong.withValues(alpha: 0.12),
                 child: Text(
                   _rental.username.isNotEmpty
                       ? _rental.username[0].toUpperCase()
@@ -348,7 +348,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.accent,
+                    color: AppTheme.accentStrong,
                   ),
                 ),
               ),
@@ -386,9 +386,9 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -439,12 +439,12 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         border: Border.all(
           color: totalDenda > 0
-              ? const Color(0xFFFDE68A)
-              : const Color(0xFFBBF7D0),
+              ? AppTheme.warningLine
+              : AppTheme.successLine,
         ),
       ),
       child: Column(
@@ -458,7 +458,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
                     : Icons.verified_outlined,
                 size: 18,
                 color: totalDenda > 0
-                    ? const Color(0xFFB45309)
+                    ? AppTheme.warning
                     : AppTheme.successGreen,
               ),
               const SizedBox(width: 8),
@@ -508,8 +508,8 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
-        borderRadius: BorderRadius.circular(12),
+        color: AppTheme.canvas,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
       ),
       child: Row(
         children: [
@@ -590,7 +590,7 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
             width: 36,
             height: 36,
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
+              color: AppTheme.canvas,
               borderRadius: BorderRadius.circular(9),
             ),
             clipBehavior: Clip.antiAlias,
@@ -690,9 +690,9 @@ class _AdminRentalDetailScreenState extends State<AdminRentalDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

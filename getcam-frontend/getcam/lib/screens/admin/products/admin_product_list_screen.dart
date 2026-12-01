@@ -144,7 +144,7 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
         content: Text(message, style: GoogleFonts.poppins(fontSize: 12)),
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(AppTheme.radiusControl),
         ),
       ),
     );
@@ -156,8 +156,8 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
       backgroundColor: AppTheme.background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isLoading ? null : () => _openForm(),
-        backgroundColor: AppTheme.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.accentStrong,
+        foregroundColor: AppTheme.white,
         icon: const Icon(Icons.add_rounded),
         label: Text(
           'Tambah',
@@ -180,7 +180,7 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
     final filtered = _filtered;
 
     return RefreshIndicator(
-      color: AppTheme.accent,
+      color: AppTheme.accentStrong,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -255,12 +255,12 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
               decoration: BoxDecoration(
                 color: isSelected
                     ? AppTheme.primary
-                    : Colors.white,
-                borderRadius: BorderRadius.circular(10),
+                    : AppTheme.surface,
+                borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 border: Border.all(
                   color: isSelected
                       ? AppTheme.primary
-                      : const Color(0xFFE2E8F0),
+                      : AppTheme.line,
                 ),
               ),
               child: Text(
@@ -268,7 +268,7 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
                 style: GoogleFonts.poppins(
                   fontSize: 11,
                   fontWeight: FontWeight.w600,
-                  color: isSelected ? Colors.white : AppTheme.greyDark,
+                  color: isSelected ? AppTheme.surface : AppTheme.greyDark,
                 ),
               ),
             ),
@@ -284,16 +284,16 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
       child: Container(
         padding: const EdgeInsets.all(20),
         decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: const Color(0xFFE2E8F0)),
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+          border: Border.all(color: AppTheme.line),
         ),
         child: Column(
           children: [
             const Icon(
               Icons.inventory_2_outlined,
               size: 40,
-              color: AppTheme.accent,
+              color: AppTheme.accentStrong,
             ),
             const SizedBox(height: 12),
             Text(
@@ -325,12 +325,12 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         onTap: () => _openForm(product: product),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -340,24 +340,24 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                     child: Container(
                       width: 58,
                       height: 58,
-                      color: const Color(0xFFEFF6FF),
+                      color: AppTheme.accentSoft,
                       child: imageUrl != null && imageUrl.isNotEmpty
                           ? Image.network(
                               imageUrl,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => const Icon(
                                 Icons.camera_alt_outlined,
-                                color: AppTheme.accent,
+                                color: AppTheme.accentStrong,
                                 size: 26,
                               ),
                             )
                           : const Icon(
                               Icons.camera_alt_outlined,
-                              color: AppTheme.accent,
+                              color: AppTheme.accentStrong,
                               size: 26,
                             ),
                     ),
@@ -391,7 +391,7 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
                           style: GoogleFonts.poppins(
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
-                            color: AppTheme.accent,
+                            color: AppTheme.accentStrong,
                           ),
                         ),
                       ],
@@ -424,7 +424,7 @@ class _AdminProductListScreenState extends State<AdminProductListScreen> {
                       style: GoogleFonts.poppins(fontSize: 11),
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.accent,
+                      foregroundColor: AppTheme.accentStrong,
                       padding: const EdgeInsets.symmetric(horizontal: 8),
                       minimumSize: const Size(0, 32),
                     ),

@@ -109,7 +109,7 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
     final filtered = _filtered;
 
     return RefreshIndicator(
-      color: AppTheme.accent,
+      color: AppTheme.accentStrong,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -160,12 +160,12 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         onTap: () => _openDetail(rental),
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -230,7 +230,7 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
                       style: GoogleFonts.poppins(
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
-                        color: AppTheme.accent,
+                        color: AppTheme.accentStrong,
                       ),
                     ),
                   ),
@@ -263,13 +263,13 @@ class _AdminRentalListScreenState extends State<AdminRentalListScreen> {
                     style: GoogleFonts.poppins(
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
-                      color: AppTheme.accent,
+                      color: AppTheme.accentStrong,
                     ),
                   ),
                   const Icon(
                     Icons.chevron_right_rounded,
                     size: 16,
-                    color: AppTheme.accent,
+                    color: AppTheme.accentStrong,
                   ),
                 ],
               ),

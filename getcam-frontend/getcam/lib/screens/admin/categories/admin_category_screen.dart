@@ -150,8 +150,8 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       backgroundColor: AppTheme.background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openForm(),
-        backgroundColor: AppTheme.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.accentStrong,
+        foregroundColor: AppTheme.white,
         icon: const Icon(Icons.add_rounded, size: 20),
         label: Text(
           'Kategori',
@@ -162,7 +162,7 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
         ),
       ),
       body: RefreshIndicator(
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
         onRefresh: _load,
         child: AdminStateView(
           isLoading: _isLoading,
@@ -200,9 +200,9 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Row(
         children: [
@@ -210,13 +210,13 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: AppTheme.accent.withValues(alpha: 0.1),
-              borderRadius: BorderRadius.circular(10),
+              color: AppTheme.accentStrong.withValues(alpha: 0.1),
+              borderRadius: BorderRadius.circular(AppTheme.radiusControl),
             ),
             child: const Icon(
               Icons.category_outlined,
               size: 20,
-              color: AppTheme.accent,
+              color: AppTheme.accentStrong,
             ),
           ),
           const SizedBox(width: 12),
@@ -253,7 +253,7 @@ class _AdminCategoryScreenState extends State<AdminCategoryScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
-                    color: jumlah > 0 ? AppTheme.accent : AppTheme.grey,
+                    color: jumlah > 0 ? AppTheme.accentStrong : AppTheme.grey,
                   ),
                 ),
               ],
@@ -345,7 +345,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppTheme.radiusCard)),
       title: Text(
         _isEdit ? 'Ubah Kategori' : 'Tambah Kategori',
         style: GoogleFonts.poppins(
@@ -402,8 +402,8 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
         ElevatedButton(
           onPressed: _isSaving ? null : _save,
           style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.accent,
-            foregroundColor: Colors.white,
+            backgroundColor: AppTheme.accentStrong,
+            foregroundColor: AppTheme.white,
           ),
           child: _isSaving
               ? const SizedBox(
@@ -411,7 +411,7 @@ class _CategoryFormDialogState extends State<_CategoryFormDialog> {
                   height: 16,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppTheme.white,
                   ),
                 )
               : Text(

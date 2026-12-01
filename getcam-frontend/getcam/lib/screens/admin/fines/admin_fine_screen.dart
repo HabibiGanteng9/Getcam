@@ -70,7 +70,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
     return Scaffold(
       backgroundColor: AppTheme.background,
       body: RefreshIndicator(
-        color: AppTheme.accent,
+        color: AppTheme.accentStrong,
         onRefresh: _load,
         child: AdminStateView(
           isLoading: _isLoading,
@@ -110,11 +110,11 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [Color(0xFF1C2D45), Color(0xFF101B2D)],
+          colors: [AppTheme.secondary, AppTheme.primary],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -125,13 +125,13 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(10),
+                  color: AppTheme.surface.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                 ),
                 child: const Icon(
                   Icons.gavel_rounded,
                   size: 18,
-                  color: Colors.white,
+                  color: AppTheme.surface,
                 ),
               ),
               const SizedBox(width: 10),
@@ -139,7 +139,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                 'Total Denda Tercatat',
                 style: GoogleFonts.poppins(
                   fontSize: 11,
-                  color: Colors.white.withValues(alpha: 0.75),
+                  color: AppTheme.surface.withValues(alpha: 0.75),
                 ),
               ),
             ],
@@ -150,7 +150,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
             style: GoogleFonts.poppins(
               fontSize: 24,
               fontWeight: FontWeight.w700,
-              color: Colors.white,
+              color: AppTheme.surface,
             ),
           ),
           const SizedBox(height: 2),
@@ -158,7 +158,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
             'Dihitung otomatis oleh server saat pengembalian diproses',
             style: GoogleFonts.poppins(
               fontSize: 9,
-              color: Colors.white.withValues(alpha: 0.6),
+              color: AppTheme.surface.withValues(alpha: 0.6),
             ),
           ),
         ],
@@ -170,9 +170,9 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         children: [
@@ -216,12 +216,12 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: InkWell(
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
         onTap: () {
           Navigator.push(
             context,
@@ -309,9 +309,9 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        color: AppTheme.accentSoft,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.accentLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -319,7 +319,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
           const Icon(
             Icons.calculate_outlined,
             size: 18,
-            color: AppTheme.accent,
+            color: AppTheme.accentStrong,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -331,7 +331,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 10,
                     fontWeight: FontWeight.w600,
-                    color: const Color(0xFF1E40AF),
+                    color: AppTheme.accentStrong,
                   ),
                 ),
                 const SizedBox(height: 3),
@@ -339,7 +339,7 @@ class _AdminFineScreenState extends State<AdminFineScreen> {
                   'hari terlambat × jumlah barang × Rp 50.000',
                   style: GoogleFonts.poppins(
                     fontSize: 10,
-                    color: const Color(0xFF1E40AF),
+                    color: AppTheme.accentStrong,
                   ),
                 ),
               ],

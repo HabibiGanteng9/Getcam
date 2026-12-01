@@ -172,8 +172,8 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
       backgroundColor: AppTheme.background,
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _isLoading ? null : () => _openForm(),
-        backgroundColor: AppTheme.accent,
-        foregroundColor: Colors.white,
+        backgroundColor: AppTheme.accentStrong,
+        foregroundColor: AppTheme.white,
         icon: const Icon(Icons.add_rounded),
         label: Text(
           'Cabang',
@@ -201,7 +201,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     final jumlahAktif = _branches.where((branch) => branch.aktif).length;
 
     return RefreshIndicator(
-      color: AppTheme.accent,
+      color: AppTheme.accentStrong,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -254,9 +254,9 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Padding(
         padding: const EdgeInsets.all(14),
@@ -269,14 +269,14 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: (branch.aktif ? AppTheme.accent : AppTheme.grey)
+                    color: (branch.aktif ? AppTheme.accentStrong : AppTheme.grey)
                         .withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppTheme.radiusControl),
                   ),
                   child: Icon(
                     Icons.storefront_outlined,
                     size: 20,
-                    color: branch.aktif ? AppTheme.accent : AppTheme.grey,
+                    color: branch.aktif ? AppTheme.accentStrong : AppTheme.grey,
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -350,7 +350,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
                       ),
                     ),
                     style: TextButton.styleFrom(
-                      foregroundColor: AppTheme.accent,
+                      foregroundColor: AppTheme.accentStrong,
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -403,7 +403,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
       decoration: BoxDecoration(
-        color: const Color(0xFFF1F5F9),
+        color: AppTheme.canvas,
         borderRadius: BorderRadius.circular(6),
       ),
       child: Text(
@@ -421,9 +421,9 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        color: AppTheme.accentSoft,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.accentLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -431,7 +431,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
           const Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: AppTheme.accent,
+            color: AppTheme.accentStrong,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -442,7 +442,7 @@ class _AdminBranchScreenState extends State<AdminBranchScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 height: 1.5,
-                color: const Color(0xFF1E40AF),
+                color: AppTheme.accentStrong,
               ),
             ),
           ),

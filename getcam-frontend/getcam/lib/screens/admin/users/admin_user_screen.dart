@@ -108,7 +108,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
     final totalAdmin = _users.where((user) => user.isAdmin).length;
 
     return RefreshIndicator(
-      color: AppTheme.accent,
+      color: AppTheme.accentStrong,
       onRefresh: _load,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -167,9 +167,9 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: AppTheme.surface,
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: AppTheme.line),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
@@ -184,8 +184,8 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: user.isAdmin
-                      ? AppTheme.accent.withValues(alpha: 0.12)
-                      : const Color(0xFFF1F5F9),
+                      ? AppTheme.accentStrong.withValues(alpha: 0.12)
+                      : AppTheme.canvas,
                   borderRadius: BorderRadius.circular(11),
                 ),
                 child: Text(
@@ -193,7 +193,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: user.isAdmin ? AppTheme.accent : AppTheme.greyDark,
+                    color: user.isAdmin ? AppTheme.accentStrong : AppTheme.greyDark,
                   ),
                 ),
               ),
@@ -242,8 +242,8 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
                 ),
                 decoration: BoxDecoration(
                   color: user.isAdmin
-                      ? AppTheme.accent.withValues(alpha: 0.1)
-                      : const Color(0xFFF1F5F9),
+                      ? AppTheme.accentStrong.withValues(alpha: 0.1)
+                      : AppTheme.canvas,
                   borderRadius: BorderRadius.circular(7),
                 ),
                 child: Text(
@@ -251,7 +251,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
                   style: GoogleFonts.poppins(
                     fontSize: 9,
                     fontWeight: FontWeight.w600,
-                    color: user.isAdmin ? AppTheme.accent : AppTheme.greyDark,
+                    color: user.isAdmin ? AppTheme.accentStrong : AppTheme.greyDark,
                   ),
                 ),
               ),
@@ -272,9 +272,9 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: const Color(0xFFEFF6FF),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: const Color(0xFFBFDBFE)),
+        color: AppTheme.accentSoft,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.accentLine),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -282,7 +282,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
           const Icon(
             Icons.info_outline_rounded,
             size: 18,
-            color: AppTheme.accent,
+            color: AppTheme.accentStrong,
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -291,7 +291,7 @@ class _AdminUserScreenState extends State<AdminUserScreen> {
               style: GoogleFonts.poppins(
                 fontSize: 10,
                 height: 1.5,
-                color: const Color(0xFF1E40AF),
+                color: AppTheme.accentStrong,
               ),
             ),
           ),
@@ -420,7 +420,7 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
       child: Scaffold(
         backgroundColor: AppTheme.background,
         appBar: AppBar(
-          backgroundColor: Colors.white,
+          backgroundColor: AppTheme.surface,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           title: Text(
@@ -460,9 +460,9 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,13 +471,13 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
             children: [
               CircleAvatar(
                 radius: 24,
-                backgroundColor: AppTheme.accent.withValues(alpha: 0.12),
+                backgroundColor: AppTheme.accentStrong.withValues(alpha: 0.12),
                 child: Text(
                   user.inisial,
                   style: GoogleFonts.poppins(
                     fontSize: 18,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.accent,
+                    color: AppTheme.accentStrong,
                   ),
                 ),
               ),
@@ -524,9 +524,9 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -565,9 +565,9 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -599,8 +599,8 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
               onPressed: _isSaving ? null : _changeRole,
               style: ElevatedButton.styleFrom(
                 backgroundColor:
-                    user.isAdmin ? AppTheme.greyDark : AppTheme.accent,
-                foregroundColor: Colors.white,
+                    user.isAdmin ? AppTheme.greyDark : AppTheme.accentStrong,
+                foregroundColor: AppTheme.white,
               ),
               icon: _isSaving
                   ? const SizedBox(
@@ -608,7 +608,7 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
                       height: 16,
                       child: CircularProgressIndicator(
                         strokeWidth: 2,
-                        color: Colors.white,
+                        color: AppTheme.white,
                       ),
                     )
                   : Icon(
@@ -637,9 +637,9 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFFECACA)),
+        color: AppTheme.surface,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        border: Border.all(color: AppTheme.dangerLine),
       ),
       child: Column(
         children: [
@@ -666,9 +666,9 @@ class _AdminUserDetailScreenState extends State<_AdminUserDetailScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFF8FAFC),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        color: AppTheme.canvas,
+        borderRadius: BorderRadius.circular(AppTheme.radiusControl),
+        border: Border.all(color: AppTheme.line),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
