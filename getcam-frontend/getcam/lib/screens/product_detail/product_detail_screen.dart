@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -33,12 +34,13 @@ class ProductDetailScreen extends StatefulWidget {
   });
 
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  State<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
 class _ProductDetailScreenState extends State<ProductDetailScreen> {
-  final _productService = ProductService();
-  final _branchService = BranchService();
+  final ProductService _productService = ProductService();
+  final BranchService _branchService = BranchService();
 
   String? _selectedBranchId;
   String? _branchName;
@@ -128,7 +130,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     });
 
     try {
-      final availability = await _productService.checkProductAvailability(
+      final availability =
+          await _productService.checkProductAvailability(
         productId: widget.product.id,
         branchId: branchId,
         tanggalMulai: Formatters.tanggalApi(mulai),
@@ -208,6 +211,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     if (_tanggalMulai != null && _tanggalSelesai != null) {
       await _checkAvailability();
     }
+
+    setState(() {
+      _jumlah = newQuantity;
+      _isAvailable =
+          _stokTersedia != null && _stokTersedia! >= _jumlah;
+    });
   }
 
   void _showMessage(String message) {
@@ -464,6 +473,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 : Formatters.tanggalSingkat(_tanggalMulai),
             onTap: () => _pickDate(true),
           ),
+
           const SizedBox(height: 12),
           DateFieldTile(
             label: 'Selesai',
@@ -570,6 +580,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 onChanged: maxQuantity < 1
                     ? null
                     : (value) => setState(() => _jumlah = value),
+              ),
+              IconButton(
+                onPressed: _stokTersedia != null &&
+                        _jumlah < _stokTersedia!
+                    ? () => _changeQuantity(1)
+                    : null,
+                icon: const Icon(Icons.add),
               ),
             ],
           ),
