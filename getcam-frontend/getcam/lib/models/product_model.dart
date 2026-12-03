@@ -1,3 +1,5 @@
+import '../services/image_url.dart';
+
 class Product {
   final int id;
   final String name;
@@ -75,7 +77,7 @@ class Product {
       name: json['nama_product']?.toString() ?? '-',
       description: json['deskripsi']?.toString(),
       pricePerDay: price,
-      imageUrl: json['foto_product']?.toString(),
+      imageUrl: resolveImageUrl(json['foto_product']?.toString()),
       categoryName:
           json['nama_category']?.toString() ?? 'Lainnya',
       stock: stock,

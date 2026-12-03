@@ -1,3 +1,4 @@
+import '../services/image_url.dart';
 import '../utils/formatters.dart';
 
 /// Satu baris rincian barang pada penyewaan.
@@ -25,7 +26,7 @@ class RentalDetailItem {
       id: Formatters.toInt(json['id_detail']),
       productId: Formatters.toInt(json['id_product']),
       namaProduct: json['nama_product']?.toString() ?? '-',
-      fotoProduct: json['foto_product']?.toString(),
+      fotoProduct: resolveImageUrl(json['foto_product']?.toString()),
       jumlah: Formatters.toInt(json['jumlah']),
       hargaPerHari: Formatters.toDouble(json['harga_per_hari']),
       subtotal: Formatters.toDouble(json['subtotal']),

@@ -8,6 +8,7 @@ import '../../../models/admin_product_model.dart';
 import '../../../models/branch_model.dart';
 import '../../../models/category_model.dart';
 import '../../../services/admin_service.dart';
+import '../../../services/image_url.dart';
 import '../../../utils/formatters.dart';
 import '../../../widgets/admin/admin_page_header.dart';
 
@@ -381,7 +382,7 @@ class _AdminProductFormScreenState extends State<AdminProductFormScreen> {
               color: AppTheme.accentSoft,
               child: hasPhoto
                   ? Image.network(
-                      _fotoUrl!,
+                      resolveImageUrl(_fotoUrl)!,
                       fit: BoxFit.cover,
                       errorBuilder: (_, _, _) => const Icon(
                         Icons.broken_image_outlined,

@@ -62,6 +62,12 @@ flutter:
   # the material Icons class.
   uses-material-design: true
 
+  assets:
+    - assets/images/logo_full.png
+    - assets/images/logo_full_dark.png
+    - assets/images/logo_mark.png
+    - assets/images/getcam_logo.png
+
   # To add assets to your application, add an assets section, like this:
   # assets:
   #   - images/a_dot_burr.jpeg

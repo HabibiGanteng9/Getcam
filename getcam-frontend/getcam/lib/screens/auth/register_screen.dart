@@ -116,7 +116,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Center(child: BrandLogo(fontSize: 26)),
+                    const Center(child: BrandLogo(fontSize: 24)),
                     const SizedBox(height: 22),
                     Text(
                       'Buat akun GetCam',

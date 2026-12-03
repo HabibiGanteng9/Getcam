@@ -6,6 +6,7 @@ import '../../../config/theme.dart';
 import '../../../models/admin_product_model.dart';
 import '../../../models/branch_model.dart';
 import '../../../services/admin_service.dart';
+import '../../../services/image_url.dart';
 import '../../../utils/formatters.dart';
 import '../../../widgets/admin/admin_confirm_dialog.dart';
 import '../../../widgets/admin/admin_page_header.dart';
@@ -394,7 +395,7 @@ class _AdminBranchStockScreenState extends State<AdminBranchStockScreen> {
     final stok = int.tryParse('${row['stok']}') ?? 0;
     final harga = row['harga_sewa'];
     final status = row['status']?.toString() ?? 'active';
-    final foto = row['foto_product']?.toString();
+    final foto = resolveImageUrl(row['foto_product']?.toString());
 
     return Container(
       margin: const EdgeInsets.only(bottom: 10),

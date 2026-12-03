@@ -1,69 +1,43 @@
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
-import '../../config/theme.dart';
-
-/// Wordmark `getcam` dengan dua titik di atasnya.
-///
-/// Dipakai di layar masuk, daftar, lupa password, dan kepala halaman beranda.
+/// Logo resmi GetCam.
 class BrandLogo extends StatelessWidget {
   final double fontSize;
   final Color? color;
   final bool showDots;
+  final bool markOnly;
 
   const BrandLogo({
     super.key,
     this.fontSize = 28,
     this.color,
     this.showDots = true,
+    this.markOnly = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final ink = color ?? AppTheme.primary;
-    final dotSize = fontSize * 0.19;
+    final height = fontSize * 2.4;
 
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (showDots) ...[
-          Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              _Dot(size: dotSize, color: ink),
-              const SizedBox(width: 5),
-              _Dot(size: dotSize, color: ink),
-            ],
-          ),
-          SizedBox(height: fontSize * 0.1),
-        ],
-        Text(
-          'getcam',
-          style: GoogleFonts.poppins(
+    return Image.asset(
+      markOnly
+          ? 'assets/images/logo_mark.png'
+          : 'assets/images/getcam_logo.png',
+      height: height,
+      fit: BoxFit.contain,
+      filterQuality: FilterQuality.high,
+      semanticLabel: 'GetCam',
+      errorBuilder: (context, error, stackTrace) {
+        return Text(
+          'GetCam',
+          style: TextStyle(
             fontSize: fontSize,
-            fontWeight: FontWeight.w700,
-            color: ink,
-            letterSpacing: -0.5,
-            height: 1.1,
+            fontWeight: FontWeight.bold,
+            color: color ?? Theme.of(context).colorScheme.primary,
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  final double size;
-  final Color color;
-
-  const _Dot({required this.size, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+        );
+      },
     );
   }
 }

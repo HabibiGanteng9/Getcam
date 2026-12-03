@@ -1,3 +1,4 @@
+import '../services/image_url.dart';
 import '../utils/formatters.dart';
 import 'branch_stock_model.dart';
 
@@ -104,7 +105,7 @@ class AdminProduct {
       nama: json['nama_product']?.toString() ?? '-',
       deskripsi: json['deskripsi']?.toString(),
       hargaSewa: Formatters.toDouble(json['harga_sewa']),
-      fotoProduct: json['foto_product']?.toString(),
+      fotoProduct: resolveImageUrl(json['foto_product']?.toString()),
       categoryId: Formatters.toInt(json['id_category']),
       categoryName: json['nama_category']?.toString() ?? 'Lainnya',
       status: json['status']?.toString() ?? 'active',
@@ -125,7 +126,7 @@ class AdminProduct {
       nama: row['nama_product']?.toString() ?? '-',
       deskripsi: row['deskripsi']?.toString(),
       hargaSewa: Formatters.toDouble(row['harga_sewa']),
-      fotoProduct: row['foto_product']?.toString(),
+      fotoProduct: resolveImageUrl(row['foto_product']?.toString()),
       categoryId: Formatters.toInt(row['id_category']),
       categoryName: row['nama_category']?.toString() ?? 'Lainnya',
       status: row['status']?.toString() ?? 'active',

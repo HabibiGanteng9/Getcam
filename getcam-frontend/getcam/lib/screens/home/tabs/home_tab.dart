@@ -169,7 +169,7 @@ class _HomeTabState extends State<HomeTab> {
 
     return Row(
       children: [
-        const BrandLogo(fontSize: 22),
+        const BrandLogo(fontSize: 22, markOnly: true),
         const Spacer(),
         IconButton(
           tooltip: 'Keranjang',

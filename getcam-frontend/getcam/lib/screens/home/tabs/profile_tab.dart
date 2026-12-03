@@ -101,7 +101,7 @@ class ProfileTab extends StatelessWidget {
         const SizedBox(height: 14),
         Center(
           child: Text(
-            'GetCam · Penyewaan kamera per hari',
+            'Rent · Shoot · Create',
             style: AppTheme.caption,
           ),
         ),
