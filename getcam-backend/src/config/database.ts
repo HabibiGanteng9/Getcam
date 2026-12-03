@@ -1,6 +1,7 @@
 
 import mysql from 'mysql2/promise'
 import 'dotenv/config'
+import fs from 'fs'
 
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
@@ -8,6 +9,11 @@ const pool = mysql.createPool({
     password: process.env.DB_PASSWORD,
     database: process.env.DB_NAME,
     port: Number(process.env.DB_PORT) || 3306,
+
+    ssl: {
+        ca: fs.readFileSync(process.env.DB_SSL_CA!, 'utf8')
+    },
+
     waitForConnections: true,
     connectionLimit: 10,
     queueLimit: 0
