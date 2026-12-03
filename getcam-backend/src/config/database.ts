@@ -1,12 +1,11 @@
 
 import mysql from 'mysql2/promise'
 import 'dotenv/config'
-import fs from 'fs'
+import { resolveAivenCa } from './aivenCa.ts'
 
-const sslCa = process.env.DB_SSL_CA_BASE64
-    ? Buffer.from(process.env.DB_SSL_CA_BASE64, 'base64').toString('utf8')
-    : fs.readFileSync(process.env.DB_SSL_CA!, 'utf8')
-
+// `ssl.rejectUnauthorized` dan `ssl.verifyIdentity` dibiarkan aktif secara
+// eksplisit: koneksi hanya boleh terjadi kalau rantai sertifikat terverifikasi
+// ke CA Aiven DAN hostname di `DB_HOST` cocok dengan SAN sertifikat server.
 const pool = mysql.createPool({
     host: process.env.DB_HOST,
     user: process.env.DB_USER,
@@ -15,7 +14,9 @@ const pool = mysql.createPool({
     port: Number(process.env.DB_PORT) || 3306,
 
     ssl: {
-        ca: sslCa
+        ca: resolveAivenCa(),
+        rejectUnauthorized: true,
+        verifyIdentity: true
     },
 
     waitForConnections: true,
