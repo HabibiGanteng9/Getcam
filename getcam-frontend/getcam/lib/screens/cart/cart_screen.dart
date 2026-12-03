@@ -1,10 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../../config/theme.dart';
 import '../../services/cart_service.dart';
 import '../../services/product_service.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/common/app_button.dart';
+import '../../widgets/common/app_card.dart';
+import '../../widgets/common/app_state_views.dart';
+import '../../widgets/customer/app_top_bar.dart';
+import '../../widgets/customer/product_card.dart';
+import '../../widgets/customer/quantity_stepper.dart';
 import '../payment/payment_screen.dart';
 
+/// Keranjang penyewaan: daftar barang, tanggal sewa, dan ringkasan biaya.
+///
+/// Sebelum membuat penyewaan, stok tiap barang dicek ulang lewat
+/// `/products/:id/availability` untuk tanggal yang dipilih.
 class CartScreen extends StatefulWidget {
   final String branchId;
 
@@ -21,67 +32,36 @@ class _CartScreenState extends State<CartScreen> {
   DateTime? _tanggalMulai;
   DateTime? _tanggalSelesai;
 
-  bool _isChecking = false;
   bool _isSubmitting = false;
 
-  int _toInt(dynamic value) {
-    if (value is num) return value.toInt();
-    return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  double _toDouble(dynamic value) {
-    if (value is num) return value.toDouble();
-    return double.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  String _formatDate(DateTime date) {
-    return '${date.year}-'
-        '${date.month.toString().padLeft(2, '0')}-'
-        '${date.day.toString().padLeft(2, '0')}';
-  }
-
-  String _formatRupiah(double value) {
-    final digits = value.round().toString();
-    final buffer = StringBuffer();
-
-    for (int i = 0; i < digits.length; i++) {
-      buffer.write(digits[i]);
-
-      final remaining = digits.length - i;
-      if (remaining > 1 && remaining % 3 == 1) {
-        buffer.write('.');
-      }
-    }
-
-    return 'Rp $buffer';
-  }
-
   int get _totalDays {
-    if (_tanggalMulai == null || _tanggalSelesai == null) {
-      return 0;
-    }
+    final mulai = _tanggalMulai;
+    final selesai = _tanggalSelesai;
 
-    return _tanggalSelesai!.difference(_tanggalMulai!).inDays + 1;
+    if (mulai == null || selesai == null) return 0;
+
+    return Formatters.durasiHari(mulai, selesai);
   }
 
   double get _grandTotal => _cart.items.fold(
-    0,
-    (total, item) =>
-        total + item.product.pricePerDay * item.quantity * _totalDays,
-  );
+        0,
+        (total, item) =>
+            total + item.product.pricePerDay * item.quantity * _totalDays,
+      );
 
   Future<void> _pickDate({required bool isStart}) async {
-    final now = DateTime.now();
-
+    final today = DateTime.now();
+    final firstDate = isStart ? today : (_tanggalMulai ?? today);
     final initial = isStart
-        ? (_tanggalMulai ?? now)
-        : (_tanggalSelesai ?? _tanggalMulai ?? now);
+        ? (_tanggalMulai ?? today)
+        : (_tanggalSelesai ?? (_tanggalMulai ?? today));
 
     final selected = await showDatePicker(
       context: context,
-      initialDate: initial.isBefore(now) ? now : initial,
-      firstDate: DateTime(now.year, now.month, now.day),
-      lastDate: DateTime(now.year + 2),
+      initialDate: initial.isBefore(firstDate) ? firstDate : initial,
+      firstDate: firstDate,
+      lastDate: DateTime(today.year + 2),
+      helpText: isStart ? 'Tanggal mulai sewa' : 'Tanggal selesai sewa',
     );
 
     if (selected == null || !mounted) return;
@@ -94,51 +74,44 @@ class _CartScreenState extends State<CartScreen> {
           _tanggalSelesai = null;
         }
       } else {
-        if (_tanggalMulai == null || selected.isBefore(_tanggalMulai!)) {
-          return;
-        }
-
         _tanggalSelesai = selected;
       }
     });
   }
 
   Future<void> _checkout() async {
-    if (_cart.isEmpty) return;
+    if (_cart.isEmpty || _isSubmitting) return;
 
-    if (_tanggalMulai == null || _tanggalSelesai == null) {
+    final mulai = _tanggalMulai;
+    final selesai = _tanggalSelesai;
+
+    if (mulai == null || selesai == null) {
       _showMessage('Pilih tanggal mulai dan selesai terlebih dahulu.');
       return;
     }
 
-    if (_tanggalSelesai!.isBefore(_tanggalMulai!)) {
+    if (selesai.isBefore(mulai)) {
       _showMessage('Tanggal selesai tidak boleh sebelum tanggal mulai.');
       return;
     }
 
-    if (_isChecking || _isSubmitting) return;
-
-    setState(() {
-      _isChecking = true;
-    });
+    setState(() => _isSubmitting = true);
 
     try {
       for (final item in _cart.items) {
         final availability = await _productService.checkProductAvailability(
           productId: item.product.id,
           branchId: widget.branchId,
-          tanggalMulai: _formatDate(_tanggalMulai!),
-          tanggalSelesai: _formatDate(_tanggalSelesai!),
+          tanggalMulai: Formatters.tanggalApi(mulai),
+          tanggalSelesai: Formatters.tanggalApi(selesai),
         );
 
-        // Mendukung response yang dibungkus product maupun tidak.
         final productData = availability?['product'];
-
         final stockData = productData is Map
             ? productData['stok_tersedia']
             : availability?['stok_tersedia'];
 
-        final availableStock = _toInt(stockData);
+        final availableStock = Formatters.toInt(stockData);
 
         if (availableStock < item.quantity) {
           throw Exception(
@@ -148,17 +121,10 @@ class _CartScreenState extends State<CartScreen> {
         }
       }
 
-      if (!mounted) return;
-
-      setState(() {
-        _isChecking = false;
-        _isSubmitting = true;
-      });
-
       final response = await _productService.createRental(
         branchId: widget.branchId,
-        tanggalMulai: _formatDate(_tanggalMulai!),
-        tanggalSelesai: _formatDate(_tanggalSelesai!),
+        tanggalMulai: Formatters.tanggalApi(mulai),
+        tanggalSelesai: Formatters.tanggalApi(selesai),
         products: _cart.items
             .map(
               (item) => {
@@ -169,27 +135,24 @@ class _CartScreenState extends State<CartScreen> {
             .toList(),
       );
 
-      if (!mounted) return;
-
       final rental = response?['rental'];
 
       if (rental is! Map) {
         throw Exception('Data penyewaan dari server tidak valid');
       }
 
-      final rentalId = _toInt(rental['id_rental']);
-      final totalHarga = _toDouble(rental['total_harga']);
+      final rentalId = Formatters.toInt(rental['id_rental']);
+      final totalHarga = Formatters.toDouble(rental['total_harga']);
 
       if (rentalId <= 0) {
         throw Exception('ID penyewaan tidak ditemukan');
       }
 
-      setState(() {
-        _isSubmitting = false;
-      });
+      if (!mounted) return;
 
-      Navigator.push(
-        context,
+      setState(() => _isSubmitting = false);
+
+      await Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => PaymentScreen(
             rentalId: rentalId,
@@ -200,107 +163,73 @@ class _CartScreenState extends State<CartScreen> {
     } catch (error) {
       if (!mounted) return;
 
-      setState(() {
-        _isChecking = false;
-        _isSubmitting = false;
-      });
-
+      setState(() => _isSubmitting = false);
       _showMessage(error.toString().replaceFirst('Exception: ', ''));
     }
   }
 
   void _showMessage(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Keranjang',
-          style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-        ),
-      ),
+      backgroundColor: AppTheme.canvas,
+      appBar: const AppTopBar(title: 'Keranjang'),
       body: AnimatedBuilder(
         animation: _cart,
         builder: (context, _) {
           if (_cart.isEmpty) {
-            return Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(Icons.shopping_cart_outlined, size: 64),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Keranjang masih kosong',
-                    style: GoogleFonts.poppins(fontSize: 16),
-                  ),
-                ],
-              ),
+            return AppEmptyState(
+              icon: Icons.shopping_bag_outlined,
+              title: 'Keranjang masih kosong',
+              message: 'Tambahkan barang dari katalog untuk mulai menyewa.',
+              actionLabel: 'Kembali',
+              onAction: () => Navigator.of(context).maybePop(),
             );
           }
 
           return ListView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
             children: [
-              ..._cart.items.map(_buildCartItem),
-
-              const SizedBox(height: 20),
-
-              Text(
-                'Tanggal Penyewaan',
-                style: GoogleFonts.poppins(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w600,
+              for (final item in _cart.items) ...[
+                _CartItemCard(item: item, cart: _cart),
+                const SizedBox(height: 10),
+              ],
+              const SizedBox(height: 10),
+              Text('Tanggal Sewa', style: AppTheme.titleSection),
+              const SizedBox(height: 10),
+              AppCard(
+                child: Column(
+                  children: [
+                    DateFieldTile(
+                      label: 'Mulai',
+                      value: _tanggalMulai == null
+                          ? null
+                          : Formatters.tanggalSingkat(_tanggalMulai),
+                      onTap: () => _pickDate(isStart: true),
+                    ),
+                    const SizedBox(height: 12),
+                    DateFieldTile(
+                      label: 'Selesai',
+                      value: _tanggalSelesai == null
+                          ? null
+                          : Formatters.tanggalSingkat(_tanggalSelesai),
+                      onTap: () => _pickDate(isStart: false),
+                    ),
+                  ],
                 ),
               ),
-
-              const SizedBox(height: 10),
-
-              _buildDateTile(
-                title: 'Tanggal Mulai',
-                value: _tanggalMulai == null
-                    ? 'Pilih tanggal mulai'
-                    : _formatDate(_tanggalMulai!),
-                onTap: () => _pickDate(isStart: true),
-              ),
-
-              const SizedBox(height: 10),
-
-              _buildDateTile(
-                title: 'Tanggal Selesai',
-                value: _tanggalSelesai == null
-                    ? 'Pilih tanggal selesai'
-                    : _formatDate(_tanggalSelesai!),
-                onTap: () => _pickDate(isStart: false),
-              ),
-
-              const SizedBox(height: 20),
-
+              const SizedBox(height: 12),
               _buildSummary(),
-
               const SizedBox(height: 20),
-
-              SizedBox(
-                height: 52,
-                child: ElevatedButton(
-                  onPressed: _isChecking || _isSubmitting ? null : _checkout,
-                  child: _isChecking || _isSubmitting
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : Text(
-                          'Lanjutkan Penyewaan',
-                          style: GoogleFonts.poppins(
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                ),
+              AppButton(
+                label: 'Lanjutkan Penyewaan',
+                onPressed: _checkout,
+                isLoading: _isSubmitting,
               ),
             ],
           );
@@ -309,145 +238,143 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 
-  Widget _buildCartItem(CartItem item) {
+  Widget _buildSummary() {
+    return AppCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Ringkasan', style: AppTheme.titleSection),
+          const SizedBox(height: 6),
+          AppInfoRow(
+            label: 'Jumlah produk',
+            value: '${_cart.totalItems} item',
+          ),
+          AppInfoRow(
+            label: 'Durasi sewa',
+            value: _totalDays > 0 ? '$_totalDays hari' : 'Belum dipilih',
+          ),
+          const Divider(height: 17, color: AppTheme.line),
+          AppInfoRow(
+            label: 'Total biaya',
+            value: Formatters.rupiah(_grandTotal),
+            strong: true,
+            valueColor: AppTheme.accentStrong,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CartItemCard extends StatelessWidget {
+  final CartItem item;
+  final CartService cart;
+
+  const _CartItemCard({required this.item, required this.cart});
+
+  @override
+  Widget build(BuildContext context) {
     final product = item.product;
+    final tint = CategoryVisual.color(product.categoryName);
+    final imageUrl = product.imageUrl;
 
-    return Card(
-      margin: const EdgeInsets.only(bottom: 12),
-      child: Padding(
-        padding: const EdgeInsets.all(12),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(8),
-              child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                  ? Image.network(
-                      product.imageUrl!,
-                      width: 76,
-                      height: 76,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => const SizedBox(
-                        width: 76,
-                        height: 76,
-                        child: Icon(Icons.image_not_supported),
+    final fallback = Center(
+      child: Icon(
+        CategoryVisual.icon(product.categoryName),
+        size: 26,
+        color: tint,
+      ),
+    );
+
+    return AppCard(
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 64,
+            height: 64,
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: ColoredBox(
+                color: tint.withValues(alpha: 0.08),
+                child: imageUrl == null || imageUrl.isEmpty
+                    ? fallback
+                    : Image.network(
+                        imageUrl,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => fallback,
                       ),
-                    )
-                  : const SizedBox(
-                      width: 76,
-                      height: 76,
-                      child: Icon(Icons.camera_alt_outlined),
-                    ),
-            ),
-
-            const SizedBox(width: 12),
-
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.name,
-                    style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-                  ),
-
-                  Text(
-                    '${product.formattedPrice} / hari',
-                    style: GoogleFonts.poppins(fontSize: 12),
-                  ),
-
-                  const SizedBox(height: 8),
-
-                  Row(
-                    children: [
-                      IconButton(
-                        onPressed: () => _cart.decrease(product.id),
-                        icon: const Icon(Icons.remove_circle_outline),
-                        visualDensity: VisualDensity.compact,
-                      ),
-
-                      Text('${item.quantity}'),
-
-                      IconButton(
-                        onPressed: () => _cart.increase(product.id),
-                        icon: const Icon(Icons.add_circle_outline),
-                        visualDensity: VisualDensity.compact,
-                      ),
-
-                      const Spacer(),
-
-                      IconButton(
-                        onPressed: () => _cart.remove(product.id),
-                        icon: const Icon(
-                          Icons.delete_outline,
-                          color: Colors.red,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
               ),
             ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildDateTile({
-    required String title,
-    required String value,
-    required VoidCallback onTap,
-  }) {
-    return ListTile(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: Colors.grey.shade300),
-      ),
-      title: Text(title),
-      subtitle: Text(value),
-      trailing: const Icon(Icons.calendar_month_outlined),
-      onTap: onTap,
-    );
-  }
-
-  Widget _buildSummary() {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'Ringkasan',
-              style: GoogleFonts.poppins(fontWeight: FontWeight.w600),
-            ),
-
-            const SizedBox(height: 10),
-
-            _summaryRow('Jumlah produk', '${_cart.totalItems} item'),
-
-            _summaryRow('Durasi sewa', '$_totalDays hari'),
-
-            const Divider(),
-
-            _summaryRow('Total biaya', _formatRupiah(_grandTotal), bold: true),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _summaryRow(String title, String value, {bool bold = false}) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Text(title),
-          Text(
-            value,
-            style: TextStyle(
-              fontWeight: bold ? FontWeight.bold : FontWeight.normal,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Text(
+                        product.name,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppTheme.titleCard,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'Hapus dari keranjang',
+                      onPressed: () => cart.remove(product.id),
+                      visualDensity: VisualDensity.compact,
+                      padding: EdgeInsets.zero,
+                      constraints: const BoxConstraints(
+                        minWidth: 32,
+                        minHeight: 32,
+                      ),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 18,
+                        color: AppTheme.muted,
+                      ),
+                    ),
+                  ],
+                ),
+                Text(
+                  '${Formatters.rupiah(product.pricePerDay)}/hari',
+                  style: AppTheme.price.copyWith(
+                    color: AppTheme.accentStrong,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    QuantityStepper(
+                      value: item.quantity,
+                      max: product.stock < 1 ? 1 : product.stock,
+                      compact: true,
+                      onChanged: (value) {
+                        if (value > item.quantity) {
+                          cart.increase(product.id);
+                        } else {
+                          cart.decrease(product.id);
+                        }
+                      },
+                    ),
+                    const Spacer(),
+                    Text(
+                      Formatters.rupiah(
+                        product.pricePerDay * item.quantity,
+                      ),
+                      style: AppTheme.tabular(
+                        fontSize: 12.5,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
             ),
           ),
         ],

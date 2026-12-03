@@ -1,9 +1,54 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
+import '../../config/theme.dart';
 import '../../services/cart_service.dart';
 import '../../services/product_service.dart';
+import '../../utils/formatters.dart';
+import '../../widgets/common/app_button.dart';
+import '../../widgets/common/app_card.dart';
+import '../../widgets/customer/app_top_bar.dart';
+import 'rental_success_screen.dart';
 
+/// Satu metode pembayaran yang bisa dipilih.
+class PaymentMethod {
+  final String value;
+  final String title;
+  final String subtitle;
+  final IconData icon;
+
+  const PaymentMethod({
+    required this.value,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+  });
+}
+
+const List<PaymentMethod> paymentMethods = [
+  PaymentMethod(
+    value: 'transfer',
+    title: 'Transfer Bank',
+    subtitle: 'Bayar lewat mobile banking atau ATM',
+    icon: Icons.account_balance_outlined,
+  ),
+  PaymentMethod(
+    value: 'e-wallet',
+    title: 'E-Wallet',
+    subtitle: 'GoPay, OVO, DANA, dan sejenisnya',
+    icon: Icons.account_balance_wallet_outlined,
+  ),
+  PaymentMethod(
+    value: 'cash',
+    title: 'Tunai',
+    subtitle: 'Bayar langsung di cabang saat mengambil',
+    icon: Icons.payments_outlined,
+  ),
+];
+
+/// Layar pembayaran penyewaan.
+///
+/// Pembayaran masih disimulasikan backend (`POST /rentals/:id/payment`);
+/// layar ini tidak mengklaim sebaliknya.
 class PaymentScreen extends StatefulWidget {
   final int rentalId;
   final double totalHarga;
@@ -21,26 +66,10 @@ class PaymentScreen extends StatefulWidget {
 }
 
 class _PaymentScreenState extends State<PaymentScreen> {
-  final ProductService _productService = ProductService();
+  final _productService = ProductService();
 
   String _selectedMethod = 'transfer';
   bool _isLoading = false;
-
-  String _formatRupiah(double value) {
-    final digits = value.round().toString();
-    final buffer = StringBuffer();
-
-    for (int i = 0; i < digits.length; i++) {
-      buffer.write(digits[i]);
-
-      final remaining = digits.length - i;
-      if (remaining > 1 && remaining % 3 == 1) {
-        buffer.write('.');
-      }
-    }
-
-    return 'Rp $buffer';
-  }
 
   Future<void> _pay() async {
     if (_isLoading) return;
@@ -53,58 +82,36 @@ class _PaymentScreenState extends State<PaymentScreen> {
         metodePembayaran: _selectedMethod,
       );
 
-      if (!mounted) return;
-
       final payment = response?['payment'];
       final paymentStatus =
           payment is Map ? payment['status']?.toString() : null;
 
-      setState(() => _isLoading = false);
-
-      if (paymentStatus == 'success') {
-        if (widget.clearCartOnSuccess) {
-          CartService.instance.clear();
-        }
-
-        await showDialog<void>(
-          context: context,
-          barrierDismissible: false,
-          builder: (dialogContext) => AlertDialog(
-            icon: const Icon(
-              Icons.check_circle,
-              color: Colors.green,
-              size: 60,
-            ),
-            title: const Text('Pembayaran Berhasil'),
-            content: Text(
-              'Penyewaan #${widget.rentalId} berhasil dibayar.',
-              textAlign: TextAlign.center,
-            ),
-            actions: [
-              TextButton(
-                onPressed: () {
-                  Navigator.pop(dialogContext);
-                  Navigator.popUntil(
-                    context,
-                    (route) => route.isFirst,
-                  );
-                },
-                child: const Text('Selesai'),
-              ),
-            ],
-          ),
-        );
-      } else {
-        _showMessage('Pembayaran belum berhasil.');
-      }
-    } catch (error) {
       if (!mounted) return;
 
       setState(() => _isLoading = false);
 
-      _showMessage(
-        error.toString().replaceFirst('Exception: ', ''),
+      if (paymentStatus != 'success') {
+        _showMessage('Pembayaran belum berhasil. Silakan coba lagi.');
+        return;
+      }
+
+      if (widget.clearCartOnSuccess) {
+        CartService.instance.clear();
+      }
+
+      await Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => RentalSuccessScreen(
+            rentalId: widget.rentalId,
+            totalHarga: widget.totalHarga,
+          ),
+        ),
       );
+    } catch (error) {
+      if (!mounted) return;
+
+      setState(() => _isLoading = false);
+      _showMessage(error.toString().replaceFirst('Exception: ', ''));
     }
   }
 
@@ -117,157 +124,143 @@ class _PaymentScreenState extends State<PaymentScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: Text(
-          'Pembayaran',
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
+      backgroundColor: AppTheme.canvas,
+      appBar: const AppTopBar(title: 'Pembayaran'),
       body: ListView(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                children: [
-                  const Icon(
-                    Icons.receipt_long_outlined,
-                    size: 42,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Total Pembayaran',
-                    style: GoogleFonts.poppins(
-                      color: Colors.grey,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    _formatRupiah(widget.totalHarga),
-                    style: GoogleFonts.poppins(
-                      fontSize: 24,
-                      fontWeight: FontWeight.bold,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'ID Penyewaan: #${widget.rentalId}',
-                    style: GoogleFonts.poppins(fontSize: 12),
-                  ),
-                ],
-              ),
+          _buildTotalCard(),
+          const SizedBox(height: 20),
+          Text('Metode Pembayaran', style: AppTheme.titleSection),
+          const SizedBox(height: 10),
+          for (final method in paymentMethods) ...[
+            _MethodTile(
+              method: method,
+              selected: _selectedMethod == method.value,
+              onTap: _isLoading
+                  ? null
+                  : () => setState(() => _selectedMethod = method.value),
             ),
+            const SizedBox(height: 8),
+          ],
+          const SizedBox(height: 16),
+          AppButton(
+            label: 'Bayar ${Formatters.rupiah(widget.totalHarga)}',
+            onPressed: _pay,
+            isLoading: _isLoading,
           ),
-
-          const SizedBox(height: 24),
-
-          Text(
-            'Pilih Metode Pembayaran',
-            style: GoogleFonts.poppins(
-              fontSize: 16,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-
           const SizedBox(height: 12),
-
-          _buildMethod(
-            value: 'transfer',
-            title: 'Transfer Bank',
-            subtitle: 'Pembayaran melalui transfer',
-            icon: Icons.account_balance_outlined,
-          ),
-
-          _buildMethod(
-            value: 'e-wallet',
-            title: 'E-Wallet',
-            subtitle: 'Pembayaran dompet digital',
-            icon: Icons.account_balance_wallet_outlined,
-          ),
-
-          _buildMethod(
-            value: 'cash',
-            title: 'Cash',
-            subtitle: 'Pembayaran tunai',
-            icon: Icons.money_outlined,
-          ),
-
-          const SizedBox(height: 24),
-
-          SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              onPressed: _isLoading ? null : _pay,
-              child: _isLoading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                      ),
-                    )
-                  : Text(
-                      'Bayar Sekarang',
-                      style: GoogleFonts.poppins(
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-            ),
-          ),
-
-          const SizedBox(height: 12),
-
           Text(
-            'Pembayaran ini merupakan simulasi untuk keperluan aplikasi.',
+            'Pembayaran ini disimulasikan untuk keperluan aplikasi. '
+            'Tidak ada uang yang benar-benar dipindahkan.',
             textAlign: TextAlign.center,
-            style: GoogleFonts.poppins(
-              fontSize: 11,
-              color: Colors.grey,
-            ),
+            style: AppTheme.caption,
           ),
         ],
       ),
     );
   }
 
-  Widget _buildMethod({
-    required String value,
-    required String title,
-    required String subtitle,
-    required IconData icon,
-  }) {
-    final selected = _selectedMethod == value;
-
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      child: ListTile(
-        leading: Icon(icon, size: 28),
-        title: Text(
-          title,
-          style: GoogleFonts.poppins(
-            fontWeight: FontWeight.w600,
+  Widget _buildTotalCard() {
+    return AppCard(
+      padding: const EdgeInsets.all(20),
+      child: Column(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: const BoxDecoration(
+              color: AppTheme.accentSoft,
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.receipt_long_rounded,
+              size: 22,
+              color: AppTheme.accentStrong,
+            ),
           ),
-        ),
-        subtitle: Text(
-          subtitle,
-          style: GoogleFonts.poppins(fontSize: 11),
-        ),
-        trailing: Icon(
-          selected
-              ? Icons.radio_button_checked
-              : Icons.radio_button_unchecked,
-          color: selected
-              ? Theme.of(context).primaryColor
-              : Colors.grey,
-        ),
-        selected: selected,
-        onTap: _isLoading
-            ? null
-            : () => setState(() => _selectedMethod = value),
+          const SizedBox(height: 12),
+          Text('Total Pembayaran', style: AppTheme.labelSmall),
+          const SizedBox(height: 4),
+          Text(
+            Formatters.rupiah(widget.totalHarga),
+            style: AppTheme.bigNumber,
+          ),
+          const SizedBox(height: 6),
+          Text('Penyewaan #${widget.rentalId}', style: AppTheme.caption),
+        ],
       ),
     );
   }
 }
+
+class _MethodTile extends StatelessWidget {
+  final PaymentMethod method;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  const _MethodTile({
+    required this.method,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+        child: Container(
+          padding: const EdgeInsets.all(13),
+          decoration: BoxDecoration(
+            color: selected ? AppTheme.accentSoft : AppTheme.surface,
+            borderRadius: BorderRadius.circular(AppTheme.radiusCard),
+            border: Border.all(
+              color: selected ? AppTheme.accentStrong : AppTheme.line,
+              width: selected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: selected ? AppTheme.accentStrong : AppTheme.canvas,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  method.icon,
+                  size: 18,
+                  color: selected ? AppTheme.white : AppTheme.inkSoft,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(method.title, style: AppTheme.titleCard),
+                    const SizedBox(height: 1),
+                    Text(method.subtitle, style: AppTheme.caption),
+                  ],
+                ),
+              ),
+              Icon(
+                selected
+                    ? Icons.radio_button_checked_rounded
+                    : Icons.radio_button_unchecked_rounded,
+                size: 20,
+                color: selected ? AppTheme.accentStrong : AppTheme.muted,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Catatan kecil di bawah tombol: pembayaran disimulasikan.

@@ -531,6 +531,8 @@ export const returnRental = async (req: Request, res: Response) => {
 
 export const getAllRentals = async (req: Request, res: Response) => {
     try {
+        // `payments.rental_id` bersifat UNIQUE sehingga join ini tidak
+        // menggandakan baris rental.
         const [rentals]: any = await pool.execute(
             `SELECT
                 rentals.id_rental,
@@ -543,18 +545,113 @@ export const getAllRentals = async (req: Request, res: Response) => {
                 rentals.total_harga,
                 rentals.denda,
                 rentals.status,
-                rentals.created_at
+                rentals.created_at,
+                payments.metode_pembayaran,
+                payments.jumlah_bayar,
+                payments.status AS status_pembayaran,
+                payments.tanggal_pembayaran
             FROM rentals
             JOIN users
                 ON rentals.user_id = users.id_user
             JOIN branches
                 ON rentals.branch_id = branches.id_branch
+            LEFT JOIN payments
+                ON payments.rental_id = rentals.id_rental
             ORDER BY rentals.created_at DESC`
         )
 
         return res.status(200).json({
             message: 'Berhasil mengambil semua data rental',
             rentals
+        })
+    } catch (error) {
+        console.error(error)
+
+        return res.status(500).json({
+            message: 'Terjadi kesalahan pada server'
+        })
+    }
+}
+
+// Detail satu penyewaan untuk admin: data penyewa, rincian barang, dan
+// pembayaran. Berbeda dari `GET /rentals/:id` yang hanya boleh diakses
+// pemilik rental.
+export const getRentalDetailAdmin = async (req: Request, res: Response) => {
+    try {
+        const rentalId = Number(req.params.id)
+
+        if (!Number.isInteger(rentalId) || rentalId <= 0) {
+            return res.status(400).json({
+                message: 'ID rental tidak valid'
+            })
+        }
+
+        const [rentals]: any = await pool.execute(
+            `SELECT
+                rentals.id_rental,
+                rentals.user_id,
+                users.username,
+                users.email,
+                users.no_hp,
+                branches.id_branch,
+                branches.nama_cabang,
+                branches.alamat AS alamat_cabang,
+                rentals.tanggal_mulai,
+                rentals.tanggal_selesai,
+                rentals.tanggal_pengembalian,
+                rentals.total_harga,
+                rentals.denda,
+                rentals.status,
+                rentals.created_at
+            FROM rentals
+            JOIN users
+                ON rentals.user_id = users.id_user
+            JOIN branches
+                ON rentals.branch_id = branches.id_branch
+            WHERE rentals.id_rental = ?`,
+            [rentalId]
+        )
+
+        if (rentals.length === 0) {
+            return res.status(404).json({
+                message: 'Penyewaan tidak ditemukan'
+            })
+        }
+
+        const [details]: any = await pool.execute(
+            `SELECT
+                rental_details.id_detail,
+                products.id_product,
+                products.nama_product,
+                products.foto_product,
+                rental_details.jumlah,
+                rental_details.harga_per_hari,
+                rental_details.subtotal
+            FROM rental_details
+            JOIN products
+                ON rental_details.product_id = products.id_product
+            WHERE rental_details.rental_id = ?
+            ORDER BY rental_details.id_detail ASC`,
+            [rentalId]
+        )
+
+        const [payments]: any = await pool.execute(
+            `SELECT
+                id_payment,
+                metode_pembayaran,
+                jumlah_bayar,
+                status,
+                tanggal_pembayaran
+            FROM payments
+            WHERE rental_id = ?`,
+            [rentalId]
+        )
+
+        return res.status(200).json({
+            message: 'Berhasil mengambil detail penyewaan',
+            rental: rentals[0],
+            details,
+            payment: payments[0] ?? null
         })
     } catch (error) {
         console.error(error)
