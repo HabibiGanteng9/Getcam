@@ -1,73 +1,58 @@
 import 'dart:convert';
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../config/api.dart';
 
+/// Akses daftar cabang aktif dan cabang yang sedang dipilih pengguna.
+///
+/// Tidak ada data cadangan di sini: bila backend gagal, pemanggil menerima
+/// error dan menampilkan keadaan gagal — lebih baik daripada menampilkan
+/// cabang yang tidak benar-benar ada.
 class BranchService {
   static const String _branchIdKey = 'selected_branch_id';
   static const String _branchNameKey = 'selected_branch_name';
   static const String _tokenKey = 'auth_token';
 
+  /// Client pengganti untuk pengujian. `null` berarti memakai client asli.
+  static http.Client? overrideClient;
+
+  final http.Client _client;
+
+  BranchService({http.Client? client})
+      : _client = client ?? overrideClient ?? http.Client();
+
   Future<List<dynamic>> getBranches() async {
+    final prefs = await SharedPreferences.getInstance();
+    final token = prefs.getString(_tokenKey);
+
+    final response = await _client.get(
+      Uri.parse('${ApiConfig.baseUrl}/branches'),
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
+      },
+    ).timeout(const Duration(seconds: 10));
+
+    Map<String, dynamic>? data;
     try {
-      final prefs = await SharedPreferences.getInstance();
-      final token = prefs.getString(_tokenKey);
-
-      final response = await http.get(
-        Uri.parse('${ApiConfig.baseUrl}/branches'),
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          if (token != null && token.isNotEmpty) 'Authorization': 'Bearer $token',
-        },
-      ).timeout(const Duration(seconds: 10));
-
-      if (response.statusCode == 200) {
-        final data = jsonDecode(response.body) as Map<String, dynamic>;
-        final branches = data['branches'] ?? data['data'];
-        if (branches is List) return branches;
-      }
-      return _defaultBranches();
-    } catch (e) {
-      return _defaultBranches();
+      final decoded = jsonDecode(response.body);
+      if (decoded is Map<String, dynamic>) data = decoded;
+    } catch (_) {
+      data = null;
     }
-  }
 
-  List<dynamic> _defaultBranches() {
-    return [
-      {
-        'id_branch': 1,
-        'nama_cabang': 'GetCam Jakarta',
-        'alamat': 'Jl. Sudirman No. 1, Jakarta Pusat',
-        'no_telp': '021-5551234',
-        'jam_buka': '08:00',
-        'jam_tutup': '21:00',
-      },
-      {
-        'id_branch': 2,
-        'nama_cabang': 'GetCam Bandung',
-        'alamat': 'Jl. Braga No. 45, Bandung',
-        'no_telp': '022-5555678',
-        'jam_buka': '08:00',
-        'jam_tutup': '21:00',
-      },
-      {
-        'id_branch': 3,
-        'nama_cabang': 'GetCam Surabaya',
-        'alamat': 'Jl. Tunjungan No. 20, Surabaya',
-        'no_telp': '031-5559012',
-        'jam_buka': '08:00',
-        'jam_tutup': '21:00',
-      },
-      {
-        'id_branch': 4,
-        'nama_cabang': 'GetCam Bali',
-        'alamat': 'Jl. Sunset Road No. 10, Kuta, Bali',
-        'no_telp': '0361-5550101',
-        'jam_buka': '08:00',
-        'jam_tutup': '22:00',
-      },
-    ];
+    if (response.statusCode == 200) {
+      final branches = data?['branches'];
+      if (branches is List) return branches;
+      return const [];
+    }
+
+    throw Exception(
+      data?['message']?.toString() ?? 'Gagal memuat daftar cabang',
+    );
   }
 
   Future<void> saveSelectedBranch(String branchId, String branchName) async {

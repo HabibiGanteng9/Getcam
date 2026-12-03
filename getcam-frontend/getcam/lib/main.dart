@@ -3,7 +3,7 @@ import 'config/theme.dart';
 import 'models/user_model.dart';
 import 'services/auth_service.dart';
 import 'screens/auth/login_screen.dart';
-import 'screens/home/home_screen.dart';
+import 'utils/home_router.dart';
 
 void main() {
   runApp(const GetCamApp());
@@ -51,7 +51,7 @@ class _GetCamAppState extends State<GetCamApp> {
       title: 'GetCam',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.lightTheme,
-      home: _user != null ? HomeScreen(user: _user!) : const LoginScreen(),
+      home: _user == null ? const LoginScreen() : homeForUser(_user!),
     );
   }
 }

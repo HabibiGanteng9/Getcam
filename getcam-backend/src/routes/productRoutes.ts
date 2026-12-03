@@ -1,7 +1,7 @@
 
 import express from 'express'
 
-import { getProducts } from '../controllers/productController.ts'
+import { getProducts, getAllProductsAdmin } from '../controllers/productController.ts'
 import { authMiddleware } from '../middleware/authMiddleware.ts'
 import { getProductById } from '../controllers/productController.ts'
 import { checkProductAvailability } from '../controllers/productController.ts'
@@ -14,6 +14,9 @@ import { uploadProductImage } from '../controllers/productController.ts'
 
 const router = express.Router()
 
+// Wajib didaftarkan sebelum `/:id`, kalau tidak Express menganggap
+// "admin" sebagai id produk.
+router.get('/admin/all', authMiddleware, adminMiddleware, getAllProductsAdmin)
 router.get('/', authMiddleware, getProducts)
 router.get('/:id', authMiddleware, getProductById)
 router.get('/:id/availability', authMiddleware, checkProductAvailability)
